@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
@@ -39,14 +39,8 @@ export default function Register() {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
   const { states, districtsFor, citiesFor, loading: locationsLoading } = useLocations();
-
-  // /access വഴി വരുമ്പോൾ role മുൻകൂട്ടി സെറ്റ് ആയിരിക്കും, അത് മാറ്റാൻ പറ്റില്ല
-  const presetRole = searchParams.get('role');
-  const lockedRole = presetRole === 'jobseeker' || presetRole === 'employer' ? presetRole : null;
-
-  const [role, setRole] = useState(lockedRole || 'jobseeker');
+  const [role, setRole] = useState('jobseeker');
   const [form, setForm] = useState(initialForm);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -54,8 +48,6 @@ export default function Register() {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) return <Navigate to={dashboardPath(user.role)} replace />;
-  // Admin അക്കൗണ്ട് ഓൺലൈനിൽ ഉണ്ടാക്കാൻ പറ്റില്ല
-  if (presetRole === 'admin') return <Navigate to="/login?role=admin" replace />;
 
   const update = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -82,7 +74,8 @@ export default function Register() {
     setErrors(next);
     return Object.keys(next).length === 0;
   };
-    const handleSubmit = async (event) => {
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
@@ -168,44 +161,36 @@ export default function Register() {
           <div className="lg:hidden">
             <Logo variant="dark" />
           </div>
-          <h1 className="mt-6 text-2xl font-bold text-ink lg:mt-0">
-            {lockedRole === 'employer'
-              ? 'Create employer account'
-              : lockedRole === 'jobseeker'
-                ? 'Create job seeker account'
-                : 'Create your account'}
-          </h1>
+          <h1 className="mt-6 text-2xl font-bold text-ink lg:mt-0">Create your account</h1>
           <p className="mt-1.5 text-sm text-muted">
             Already have an account?{' '}
-            <Link to={`/login?role=${role}`} className="font-semibold text-brand hover:text-brandDark">Login</Link>
+            <Link to="/login" className="font-semibold text-brand hover:text-brandDark">Login</Link>
           </p>
 
-          {!lockedRole && (
-            <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-line bg-slate-50 p-1.5">
-              <button
-                type="button"
-                onClick={() => switchRole('jobseeker')}
-                className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                  !isEmployer ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
-                }`}
-                aria-pressed={!isEmployer}
-              >
-                <UserRound className="h-4 w-4" />
-                Job Seeker
-              </button>
-              <button
-                type="button"
-                onClick={() => switchRole('employer')}
-                className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                  isEmployer ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
-                }`}
-                aria-pressed={isEmployer}
-              >
-                <Building2 className="h-4 w-4" />
-                Employer
-              </button>
-            </div>
-          )}
+          <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-line bg-slate-50 p-1.5">
+            <button
+              type="button"
+              onClick={() => switchRole('jobseeker')}
+              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                !isEmployer ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
+              }`}
+              aria-pressed={!isEmployer}
+            >
+              <UserRound className="h-4 w-4" />
+              Job Seeker
+            </button>
+            <button
+              type="button"
+              onClick={() => switchRole('employer')}
+              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                isEmployer ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
+              }`}
+              aria-pressed={isEmployer}
+            >
+              <Building2 className="h-4 w-4" />
+              Employer
+            </button>
+          </div>
 
           {formError && (
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700" role="alert">
