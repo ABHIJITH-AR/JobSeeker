@@ -12,7 +12,6 @@ import Companies from './pages/Companies';
 import CompanyDetails from './pages/CompanyDetails';
 import About from './pages/About';
 import Contact from './pages/Contact';
-import Access from './pages/Access';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import NotFound from './pages/NotFound';
@@ -54,8 +53,6 @@ export default function App() {
           <Route path="/companies/:id" element={<CompanyDetails />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/access" element={<Access />} />
-          <Route path="/access/:role" element={<Access />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="*" element={<NotFound />} />
