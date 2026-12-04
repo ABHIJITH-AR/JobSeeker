@@ -2,26 +2,12 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Building2, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { dashboardPath } from '../utils/format';
+import { ROLE_OPTIONS } from '../utils/roles';
 
-export const ROLE_OPTIONS = {
-  jobseeker: {
-    label: 'Job Seeker',
-    description: 'Find private and government jobs across India.',
-    icon: UserRound,
-    canRegister: true,
-  },
-  employer: {
-    label: 'Employer',
-    description: 'Post jobs and review applicants for your company.',
-    icon: Building2,
-    canRegister: true,
-  },
-  admin: {
-    label: 'Admin',
-    description: 'Manage users, employers, jobs and approvals.',
-    icon: ShieldCheck,
-    canRegister: false,
-  },
+const ROLE_ICONS = {
+  jobseeker: UserRound,
+  employer: Building2,
+  admin: ShieldCheck,
 };
 
 export default function Access() {
@@ -30,14 +16,14 @@ export default function Access() {
 
   if (user) return <Navigate to={dashboardPath(user.role)} replace />;
 
-  // /access → മൂന്ന് role കാർഡുകൾ
   if (!role) {
     return (
       <section className="container-page py-16">
         <h1 className="text-center text-3xl font-extrabold text-ink">Choose your account type</h1>
+        <p className="mt-2 text-center text-sm text-muted">Select the option that describes you.</p>
         <div className="mx-auto mt-10 grid max-w-4xl gap-5 md:grid-cols-3">
           {Object.entries(ROLE_OPTIONS).map(([key, info]) => {
-            const Icon = info.icon;
+            const Icon = ROLE_ICONS[key];
             return (
               <Link
                 key={key}
@@ -55,10 +41,9 @@ export default function Access() {
     );
   }
 
-  // /access/:role → Login / പുതിയ അക്കൗണ്ട്
   const info = ROLE_OPTIONS[role];
   if (!info) return <Navigate to="/access" replace />;
-  const Icon = info.icon;
+  const Icon = ROLE_ICONS[role];
 
   return (
     <section className="container-page flex min-h-[calc(100vh-4rem)] items-center justify-center py-16">
@@ -73,16 +58,20 @@ export default function Access() {
           </Link>
           {info.canRegister && (
             <Link to={`/register?role=${role}`} className="btn-outline w-full">
-              പുതിയ അക്കൗണ്ട് ഉണ്ടാക്കുക
+              Create new account
             </Link>
           )}
         </div>
 
         {!info.canRegister && (
           <p className="mt-6 text-xs text-muted">
-            Admin അക്കൗണ്ട് ഓൺലൈനിൽ ഉണ്ടാക്കാൻ പറ്റില്ല. ഇത് സിസ്റ്റം അഡ്മിൻ മാത്രമാണ് സൃഷ്ടിക്കുന്നത്.
+            Admin accounts cannot be created online. They are created by the system administrator.
           </p>
         )}
+
+        <Link to="/access" className="mt-6 inline-block text-xs font-semibold text-brand">
+          ← Choose a different account type
+        </Link>
       </div>
     </section>
   );
