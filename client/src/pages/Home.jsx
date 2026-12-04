@@ -217,6 +217,44 @@ export default function Home() {
         <div className="container-page">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
+              <p className="eyebrow">Popular jobs</p>
+              <h2 className="section-title mt-1">Trending roles job seekers are viewing</h2>
+              <p className="section-subtitle">The most viewed private and government vacancies on JobSeeker right now.</p>
+            </div>
+            <Link to="/jobs" className="btn-outline btn-sm self-start sm:self-auto">
+              Browse all jobs
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {loading
+              ? Array.from({ length: 6 }).map((_, index) => <JobCardSkeleton key={index} />)
+              : data?.popularJobs?.length
+                ? data.popularJobs.map((job) => <JobCard key={job._id} job={job} />)
+                : null}
+          </div>
+          {!loading && !data?.popularJobs?.length && (
+            <div className="mt-7">
+              <EmptyState
+                icon={TrendingUp}
+                title="No popular jobs yet"
+                description="Trending jobs will appear here as soon as candidates start viewing listings."
+                action={
+                  <Link to="/jobs" className="btn-primary">
+                    Browse jobs
+                  </Link>
+                }
+              />
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="section section-soft">
+        <div className="container-page">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
               <p className="eyebrow">Government jobs</p>
               <h2 className="section-title mt-1">Official vacancies, verified by our team</h2>
               <p className="section-subtitle">
@@ -265,7 +303,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section section-soft">
+      <section className="section">
         <div className="container-page">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -326,7 +364,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section section-soft">
         <div className="container-page">
           <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
             <div>

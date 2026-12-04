@@ -136,10 +136,11 @@ const getHomeData = asyncHandler(async (req, res) => {
   const now = new Date();
   const base = { status: 'approved', isActive: true, applicationDeadline: { $gte: now } };
 
-  const [latestPrivate, latestGovernment, companyResult, totalJobs, privateCount, governmentCount, companyCount, seekerCount, categoryAgg, stateAgg] =
+  const [latestPrivate, latestGovernment, popularJobs, companyResult, totalJobs, privateCount, governmentCount, companyCount, seekerCount, categoryAgg, stateAgg] =
     await Promise.all([
       Job.find({ ...base, sector: 'private' }).sort({ postedDate: -1 }).limit(6),
       Job.find({ ...base, sector: 'government' }).sort({ postedDate: -1 }).limit(6),
+      Job.find(base).sort({ views: -1, postedDate: -1 }).limit(6),
       companyAggregation({}, 1, 8),
       Job.countDocuments(base),
       Job.countDocuments({ ...base, sector: 'private' }),
@@ -165,6 +166,7 @@ const getHomeData = asyncHandler(async (req, res) => {
     success: true,
     latestPrivate: latestPrivate.map((job) => job.publicJSON()),
     latestGovernment: latestGovernment.map((job) => job.publicJSON()),
+    popularJobs: popularJobs.map((job) => job.publicJSON()),
     featuredCompanies: companyResult.companies,
     stats: {
       totalJobs,
