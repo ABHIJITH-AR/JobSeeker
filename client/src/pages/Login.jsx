@@ -119,3 +119,46 @@ export default function Login() {
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input
                   id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className={`input pl-10 pr-10 ${errors.password ? 'input-error' : ''}`}
+                  value={form.password}
+                  onChange={(event) => update('password', event.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-muted hover:text-ink"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </Field>
+
+            <button type="submit" className="btn-primary w-full" disabled={submitting}>
+              {submitting ? 'Signing in...' : 'Login'}
+              {!submitting && <ArrowRight className="h-4 w-4" />}
+            </button>
+          </form>
+
+          <div className="mt-5 flex items-start gap-2 rounded-lg border border-line bg-skysoft/50 px-3 py-2.5 text-xs leading-5 text-muted">
+            <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+            <span>
+              Hiring talent?{' '}
+              <Link to="/employer/login" className="font-semibold text-brand hover:underline">
+                Go to employer sign in
+              </Link>
+            </span>
+          </div>
+
+          <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-muted">
+            <BadgeCheck className="h-4 w-4 text-brand" />
+            <span>Your data is kept private and secure.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
