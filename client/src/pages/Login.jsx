@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BadgeCheck, CheckCircle2, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import Logo from '../components/Logo';
 import { Field, Input } from '../components/FormField';
@@ -7,19 +7,26 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getErrorMessage } from '../services/api';
 import { dashboardPath } from '../utils/format';
+import { ROLE_OPTIONS } from '../utils/roles';
 
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user, login, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const expectedRole = searchParams.get('role');
+  const expectedInfo = ROLE_OPTIONS[expectedRole];
+
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to={dashboardPath(user.role)} replace />;
+  // role mismatch ആണെങ്കിൽ redirect വേണ്ട, login form തന്നെ കാണിക്കണം
+  const shouldRedirect = user && (!expectedRole || user.role === expectedRole);
+  if (shouldRedirect) return <Navigate to={dashboardPath(user.role)} replace />;
 
   const update = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -42,6 +49,15 @@ export default function Login() {
     setFormError('');
     try {
       const loggedIn = await login(form.email.trim(), form.password);
+
+      if (expectedRole && loggedIn.role !== expectedRole) {
+        await logout();
+        setFormError(
+          `ഈ അക്കൗണ്ട് ${expectedInfo?.label ?? expectedRole} അക്കൗണ്ട് അല്ല. ശരിയായ അക്കൗണ്ട് തരം തിരഞ്ഞെടുക്കുക.`
+        );
+        return;
+      }
+
       toast.success(`Welcome back, ${loggedIn.name.split(' ')[0]}!`);
       const from = location.state?.from;
       navigate(from || dashboardPath(loggedIn.role), { replace: true });
@@ -90,11 +106,27 @@ export default function Login() {
           <div className="lg:hidden">
             <Logo variant="dark" />
           </div>
-          <h1 className="mt-6 text-2xl font-bold text-ink lg:mt-0">Login to your account</h1>
-          <p className="mt-1.5 text-sm text-muted">
-            New to JobSeeker?{' '}
-            <Link to="/register" className="font-semibold text-brand hover:text-brandDark">Create an account</Link>
-          </p>
+          <h1 className="mt-6 text-2xl font-bold text-ink lg:mt-0">
+            {expectedInfo ? `${expectedInfo.label} Login` : 'Login to your account'}
+          </h1>
+
+          {(!expectedRole || expectedInfo?.canRegister) && (
+            <p className="mt-1.5 text-sm text-muted">
+              New to JobSeeker?{' '}
+              <Link
+                to={expectedRole ? `/register?role=${expectedRole}` : '/access'}
+                className="font-semibold text-brand hover:text-brandDark"
+              >
+                Create an account
+              </Link>
+            </p>
+          )}
+
+          {expectedRole && (
+            <Link to="/access" className="mt-3 inline-block text-xs font-semibold text-brand">
+              ← Choose a different account type
+            </Link>
+          )}
 
           {formError && (
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700" role="alert">
@@ -148,23 +180,20 @@ export default function Login() {
             Cannot access your account? <Link to="/contact" className="font-semibold text-brand">Contact support</Link>
           </div>
 
-          <div className="mt-6 grid gap-2 text-center text-xs text-muted sm:grid-cols-2">
-            <p className="rounded-lg border border-line p-3">
-              <BadgeCheck className="mx-auto mb-1 h-4 w-4 text-brand" />
-              Job seeker looking for work?
-              <Link to="/register" state={location.state} className="mt-0.5 block font-semibold text-brand">Create a job seeker account</Link>
-            </p>
-            <p className="rounded-lg border border-line p-3">
-              <ShieldCheck className="mx-auto mb-1 h-4 w-4 text-brand" />
-              Employer hiring candidates?
-              <Link to="/register" state={location.state} className="mt-0.5 block font-semibold text-brand">Create an employer account</Link>
-            </p>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted">
-            <span>Hiring instead?</span>
-            <Link to="/employer/login" className="font-semibold text-brand hover:underline">Employer sign in</Link>
-          </div>
+          {!expectedRole && (
+            <div className="mt-6 grid gap-2 text-center text-xs text-muted sm:grid-cols-2">
+              <p className="rounded-lg border border-line p-3">
+                <BadgeCheck className="mx-auto mb-1 h-4 w-4 text-brand" />
+                Job seeker looking for work?
+                <Link to="/access/jobseeker" className="mt-0.5 block font-semibold text-brand">Choose Job Seeker</Link>
+              </p>
+              <p className="rounded-lg border border-line p-3">
+                <ShieldCheck className="mx-auto mb-1 h-4 w-4 text-brand" />
+                Employer hiring candidates?
+                <Link to="/access/employer" className="mt-0.5 block font-semibold text-brand">Choose Employer</Link>
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </section>
