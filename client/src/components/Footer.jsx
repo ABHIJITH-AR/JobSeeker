@@ -37,18 +37,15 @@ export default function Footer() {
             <li><Link to="/private-jobs" className="transition hover:text-white">Private Jobs</Link></li>
             <li><Link to="/government-jobs" className="transition hover:text-white">Government Jobs</Link></li>
             <li><Link to="/companies" className="transition hover:text-white">Companies</Link></li>
-            <li><Link to="/register" className="transition hover:text-white">Create Job Seeker Account</Link></li>
-            <li><Link to="/login" className="transition hover:text-white">Job Seeker Login</Link></li>
+            <li><Link to="/access/jobseeker" className="transition hover:text-white">Job Seeker Login / Register</Link></li>
           </ul>
         </div>
 
         <div>
           <h3 className="text-sm font-bold uppercase tracking-wider text-white">For Employers</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
-            <li><Link to="/register" className="transition hover:text-white">Post a Job</Link></li>
-            <li><Link to="/employer" className="transition hover:text-white">Employer Dashboard</Link></li>
-            <li><Link to="/employer/jobs" className="transition hover:text-white">Manage Jobs</Link></li>
-            <li><Link to="/employer/applicants" className="transition hover:text-white">View Applicants</Link></li>
+            <li><Link to="/access/employer" className="transition hover:text-white">Post a Job</Link></li>
+            <li><Link to="/access/employer" className="transition hover:text-white">Employer Login / Register</Link></li>
             <li><Link to="/companies" className="transition hover:text-white">Browse Companies</Link></li>
           </ul>
         </div>
