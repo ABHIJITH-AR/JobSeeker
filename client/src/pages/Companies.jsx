@@ -159,7 +159,7 @@ export default function Companies() {
                     Clear filters
                   </button>
                 ) : (
-                  <Link to="/access/employer" className="btn-primary">
+                  <Link to="/register" className="btn-primary">
                     Post a job
                   </Link>
                 )
