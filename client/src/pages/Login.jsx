@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, CheckCircle2, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import Logo from '../components/Logo';
 import { Field, Input } from '../components/FormField';
 import { useAuth } from '../context/AuthContext';
@@ -142,21 +142,6 @@ export default function Login() {
               {!submitting && <ArrowRight className="h-4 w-4" />}
             </button>
           </form>
-
-          <div className="mt-5 flex items-start gap-2 rounded-lg border border-line bg-skysoft/50 px-3 py-2.5 text-xs leading-5 text-muted">
-            <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-            <span>
-              Hiring talent?{' '}
-              <Link to="/employer/login" className="font-semibold text-brand hover:underline">
-                Go to employer sign in
-              </Link>
-            </span>
-          </div>
-
-          <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-muted">
-            <BadgeCheck className="h-4 w-4 text-brand" />
-            <span>Your data is kept private and secure.</span>
-          </div>
         </div>
       </div>
     </section>
