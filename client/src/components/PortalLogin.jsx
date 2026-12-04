@@ -233,18 +233,20 @@ export default function PortalLogin({ portal = 'admin' }) {
               </span>
             </div>
 
-            <div className="mt-6 flex flex-col gap-2 rounded-xl border border-line p-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-center gap-1.5">
-                <SwitchIcon className="h-4 w-4 text-brand" />
-                Looking for the {config.switchTo} portal?
-              </span>
-              <Link
-                to={`/${config.switchTo}/login`}
-                className="font-semibold text-brand hover:underline"
-              >
-                Go to {config.switchTo} sign in
-              </Link>
-            </div>
+            {portal !== 'employer' && (
+              <div className="mt-6 flex flex-col gap-2 rounded-xl border border-line p-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+                <span className="flex items-center gap-1.5">
+                  <SwitchIcon className="h-4 w-4 text-brand" />
+                  Looking for the {config.switchTo} portal?
+                </span>
+                <Link
+                  to={`/${config.switchTo}/login`}
+                  className="font-semibold text-brand hover:underline"
+                >
+                  Go to {config.switchTo} sign in
+                </Link>
+              </div>
+            )}
 
             <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-muted">
               <BadgeCheck className="h-4 w-4 text-brand" />
