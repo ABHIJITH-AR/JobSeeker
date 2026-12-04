@@ -101,9 +101,11 @@ export const INDIA_STATES = [
 ];
 
 export const HOME_CATEGORIES = [
-  { name: 'IT and Software', category: 'IT and Software Development', icon: 'Laptop' },
+  { name: 'Software', category: 'IT and Software Development', icon: 'Laptop' },
+  { name: 'Data Science', category: 'Data Science', icon: 'Database' },
   { name: 'Engineering', category: 'Engineering', icon: 'Wrench' },
   { name: 'Banking', category: 'Banking', icon: 'Landmark' },
+  { name: 'SSC', category: 'SSC', icon: 'BadgeCheck' },
   { name: 'Healthcare', category: 'Healthcare', icon: 'HeartPulse' },
   { name: 'Education', category: 'Education', icon: 'GraduationCap' },
   { name: 'Marketing', category: 'Marketing', icon: 'Megaphone' },

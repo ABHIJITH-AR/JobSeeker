@@ -6,6 +6,7 @@ import {
   BriefcaseBusiness,
   Building2,
   Calculator,
+  Database,
   FileText,
   GraduationCap,
   HeartPulse,
@@ -32,8 +33,10 @@ import { formatNumber } from '../utils/format';
 
 const categoryIcons = {
   Laptop,
+  Database,
   Wrench,
   Landmark,
+  BadgeCheck,
   HeartPulse,
   GraduationCap,
   Megaphone,
@@ -143,7 +146,7 @@ export default function Home() {
             <div>
               <p className="eyebrow">Browse by category</p>
               <h2 className="section-title mt-1">Explore jobs that fit your skills</h2>
-              <p className="section-subtitle">From software and engineering to banking, healthcare and government recruitment.</p>
+              <p className="section-subtitle">From software and data science to banking, SSC, healthcare and government recruitment.</p>
             </div>
             <Link to="/jobs" className="btn-outline btn-sm self-start sm:self-auto">
               View all jobs
@@ -151,7 +154,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {HOME_CATEGORIES.map((category) => {
               const Icon = categoryIcons[category.icon] || BriefcaseBusiness;
               const count = category.government ? governmentCount : categoryCounts.get(category.category) || 0;
