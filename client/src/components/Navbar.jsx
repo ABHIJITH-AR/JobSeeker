@@ -132,10 +132,10 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">
+              <Link to="/access" className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">
                 Login
               </Link>
-              <Link to="/register" className="btn-white btn-sm">
+              <Link to="/access" className="btn-white btn-sm">
                 Register
               </Link>
             </>
@@ -207,10 +207,10 @@ export default function Navbar() {
               </>
             ) : (
               <div className="grid grid-cols-2 gap-2 px-1 pt-1">
-                <Link to="/login" className="btn-outline w-full border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                <Link to="/access" className="btn-outline w-full border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
                   Login
                 </Link>
-                <Link to="/register" className="btn-white w-full">
+                <Link to="/access" className="btn-white w-full">
                   Register
                 </Link>
               </div>
