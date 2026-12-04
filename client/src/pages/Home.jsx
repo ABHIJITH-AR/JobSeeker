@@ -203,7 +203,7 @@ export default function Home() {
                 title="No private jobs posted yet"
                 description="New private sector jobs will appear here as soon as employers publish them."
                 action={
-                  <Link to="/access/employer" className="btn-primary">
+                  <Link to="/register" className="btn-primary">
                     Post the first job
                   </Link>
                 }
@@ -403,7 +403,7 @@ export default function Home() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Link to="/access/employer" className="btn-white">
+                <Link to="/register" className="btn-white">
                   Post a Job
                   <ArrowRight className="h-4 w-4" />
                 </Link>
