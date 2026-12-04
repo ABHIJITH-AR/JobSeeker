@@ -157,9 +157,6 @@ export default function PortalLogin({ portal = 'admin' }) {
           <Link to="/" className="text-xs font-semibold text-muted transition hover:text-brand">
             &larr; Back to website
           </Link>
-          <span className="text-xs font-semibold text-muted">
-            {config.label} access only
-          </span>
         </div>
 
         <div className="flex flex-1 items-center justify-center px-4 pb-12 sm:px-8">
