@@ -245,15 +245,17 @@ export default function PortalLogin({ portal = 'admin' }) {
               </div>
             )}
 
-            <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-muted">
-              <BadgeCheck className="h-4 w-4 text-brand" />
-              <span>
-                Job seeker instead?{' '}
-                <Link to="/login" className="font-semibold text-brand hover:underline">
-                  Use the main sign in
-                </Link>
-              </span>
-            </div>
+            {portal !== 'employer' && (
+              <div className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-muted">
+                <BadgeCheck className="h-4 w-4 text-brand" />
+                <span>
+                  Job seeker instead?{' '}
+                  <Link to="/login" className="font-semibold text-brand hover:underline">
+                    Use the main sign in
+                  </Link>
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
