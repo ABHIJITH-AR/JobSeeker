@@ -2,14 +2,11 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  BadgeCheck,
-  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
   Lock,
   ShieldCheck,
-  UserRound,
 } from 'lucide-react';
 import Logo from '../components/Logo';
 import { Field, Input } from '../components/FormField';
@@ -40,7 +37,7 @@ export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
   const { states, districtsFor, citiesFor, loading: locationsLoading } = useLocations();
-  const [role, setRole] = useState('jobseeker');
+  const role = 'jobseeker';
   const [form, setForm] = useState(initialForm);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
@@ -55,19 +52,11 @@ export default function Register() {
     setFormError('');
   };
 
-  const switchRole = (nextRole) => {
-    setRole(nextRole);
-    setErrors({});
-    setFormError('');
-  };
-
   const validate = () => {
     const next = {};
     if (!form.name.trim() || form.name.trim().length < 2) next.name = 'Please enter your full name.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = 'Please enter a valid email address.';
     if (!/^[6-9]\d{9}$/.test(form.phone.trim())) next.phone = 'Enter a valid 10 digit Indian mobile number.';
-    if (role === 'employer' && !form.companyName.trim()) next.companyName = 'Company name is required.';
-    if (form.website.trim() && !/^https?:\/\/.+/i.test(form.website.trim())) next.website = 'Website must start with http:// or https://';
     if (form.password.length < 8) next.password = 'Password must be at least 8 characters.';
     else if (!/^(?=.*[A-Za-z])(?=.*\d)/.test(form.password)) next.password = 'Use at least one letter and one number.';
     if (form.confirmPassword !== form.password) next.confirmPassword = 'Passwords do not match.';
@@ -92,12 +81,6 @@ export default function Register() {
         district: form.district,
         city: form.city,
       };
-      if (role === 'employer') {
-        payload.companyName = form.companyName.trim();
-        payload.companyEmail = form.companyEmail.trim() || form.email.trim();
-        payload.contactNumber = form.contactNumber.trim() || form.phone.trim();
-        payload.website = form.website.trim();
-      }
       const created = await register(payload);
       toast.success('Account created successfully. Welcome to JobSeeker!');
       const from = location.state?.from;
@@ -167,31 +150,6 @@ export default function Register() {
             <Link to="/login" className="font-semibold text-brand hover:text-brandDark">Login</Link>
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-line bg-slate-50 p-1.5">
-            <button
-              type="button"
-              onClick={() => switchRole('jobseeker')}
-              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                !isEmployer ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-              aria-pressed={!isEmployer}
-            >
-              <UserRound className="h-4 w-4" />
-              Job Seeker
-            </button>
-            <button
-              type="button"
-              onClick={() => switchRole('employer')}
-              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-                isEmployer ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-              aria-pressed={isEmployer}
-            >
-              <Building2 className="h-4 w-4" />
-              Employer
-            </button>
-          </div>
-
           {formError && (
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700" role="alert">
               {formError}
@@ -232,45 +190,6 @@ export default function Register() {
               maxLength={10}
               autoComplete="tel"
             />
-
-            {isEmployer && (
-              <div className="space-y-4 rounded-xl border border-line bg-slate-50/60 p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">Company details</p>
-                <Input
-                  label="Company name"
-                  required
-                  value={form.companyName}
-                  error={errors.companyName}
-                  onChange={(event) => update('companyName', event.target.value)}
-                  placeholder="Your company name"
-                  autoComplete="organization"
-                />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input
-                    label="Company email"
-                    type="email"
-                    value={form.companyEmail}
-                    onChange={(event) => update('companyEmail', event.target.value)}
-                    placeholder="hr@company.com"
-                    help="Defaults to your login email"
-                  />
-                  <Input
-                    label="Contact number"
-                    value={form.contactNumber}
-                    onChange={(event) => update('contactNumber', event.target.value.replace(/\D/g, ''))}
-                    placeholder="Company contact number"
-                    maxLength={10}
-                  />
-                </div>
-                <Input
-                  label="Website"
-                  value={form.website}
-                  error={errors.website}
-                  onChange={(event) => update('website', event.target.value)}
-                  placeholder="https://company.com"
-                />
-              </div>
-            )}
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
@@ -375,16 +294,10 @@ export default function Register() {
             </p>
 
             <button type="submit" className="btn-primary w-full" disabled={submitting}>
-              {submitting ? 'Creating account...' : isEmployer ? 'Create employer account' : 'Create job seeker account'}
+              {submitting ? 'Creating account...' : 'Create job seeker account'}
               {!submitting && <ArrowRight className="h-4 w-4" />}
             </button>
           </form>
-
-          <div className="mt-4 flex items-start gap-2 rounded-lg border border-line bg-skysoft/50 px-3 py-2.5 text-xs leading-5 text-muted">
-            <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-            Employer accounts can post jobs after completing the company profile. Every job is reviewed by our admin
-            team before it goes live.
-          </div>
         </div>
       </div>
     </section>
