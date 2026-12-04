@@ -14,6 +14,8 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import EmployerLogin from './pages/EmployerLogin';
+import AdminLogin from './pages/AdminLogin';
 import NotFound from './pages/NotFound';
 import DashboardHome from './pages/dashboard/DashboardHome';
 import Profile from './pages/dashboard/Profile';
@@ -57,6 +59,9 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="*" element={<NotFound />} />
         </Route>
+
+        <Route path="/employer/login" element={<EmployerLogin />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
 
         <Route element={<ProtectedRoute roles={['jobseeker']} />}>
           <Route path="/dashboard" element={<DashboardLayout role="jobseeker" />}>
