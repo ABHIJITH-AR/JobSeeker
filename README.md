@@ -91,6 +91,9 @@ JobSeeker/
 
 ## Getting Started
 
+### 1. Clone and install
+
+```bash
 git clone https://github.com/ABHIJITH-AR/JobSeeker.git
 cd JobSeeker
 npm run install:all
