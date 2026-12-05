@@ -91,7 +91,8 @@ JobSeeker/
 
 ## Getting Started
 
-cd "JobSeeker"
+git clone https://github.com/ABHIJITH-AR/JobSeeker.git
+cd JobSeeker
 npm run install:all
 ```
 
