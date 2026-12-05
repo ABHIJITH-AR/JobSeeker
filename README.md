@@ -91,10 +91,6 @@ JobSeeker/
 
 ## Getting Started
 
-### 1. Clone and install
-
-```bash
-git clone <your-repository-url>
 cd "JobSeeker"
 npm run install:all
 ```
