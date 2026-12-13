@@ -78,6 +78,21 @@ export function isExpired(deadline) {
   return days !== null && days < 0;
 }
 
+// Returns the application window for a listing: when applications open, the
+// last date to apply, and whether applications have closed.
+export function applicationWindow(job) {
+  if (!job) return { start: null, deadline: null, closed: true };
+  const start = job.government?.applicationStartDate || job.postedDate || null;
+  const deadline = job.applicationDeadline || null;
+  const closed = Boolean(
+    job.isExpired ||
+      isExpired(deadline) ||
+      job.isActive === false ||
+      (job.status && job.status !== 'approved')
+  );
+  return { start, deadline, closed };
+}
+
 export function statusBadgeClass(status) {
   switch (status) {
     case 'Submitted':

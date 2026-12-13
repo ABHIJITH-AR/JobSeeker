@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { BadgeCheck, Briefcase, MapPin, MonitorSmartphone } from 'lucide-react';
 import Avatar from './Avatar';
-import { deadlineLabel, formatLocation, formatSalary, isExpired, timeAgo } from '../utils/format';
+import { applicationWindow, deadlineLabel, formatDate, formatLocation, formatSalary, isExpired, timeAgo } from '../utils/format';
 
 export default function JobCard({ job, className = '' }) {
   if (!job) return null;
   const government = job.sector === 'government';
   const expired = job.isExpired || isExpired(job.applicationDeadline);
+  const { start: applyStart, deadline: applyDeadline } = applicationWindow(job);
   const company = job.companyName || job.government?.organization || 'Company';
   const verified = government && job.government?.isVerified;
   const days = deadlineLabel(job.applicationDeadline);
@@ -28,7 +29,7 @@ export default function JobCard({ job, className = '' }) {
               </span>
             )}
             {recentlyPosted && <span className="badge-amber">New</span>}
-            {expired && <span className="badge-red">Expired</span>}
+            {expired && <span className="badge-red">Applications closed</span>}
           </div>
           <h3 className="mt-2 line-clamp-2 text-base font-bold leading-snug text-ink">
             <Link to={`/jobs/${job._id}`} className="transition-colors hover:text-brand">
@@ -62,18 +63,32 @@ export default function JobCard({ job, className = '' }) {
       <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-600">{job.description}</p>
 
       <div className="mt-auto pt-4">
-        <div className="flex items-center justify-between gap-2 text-xs text-muted">
-          <span>Posted {timeAgo(job.postedDate)}</span>
-          <span className={urgent ? 'font-semibold text-red-600' : ''}>{days}</span>
+        <div className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-slate-50/70 px-3 py-2">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Apply from</p>
+            <p className="mt-0.5 text-xs font-semibold text-ink">{formatDate(applyStart)}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Last date</p>
+            <p className={`mt-0.5 text-xs font-semibold ${expired ? 'text-red-600' : 'text-ink'}`}>
+              {formatDate(applyDeadline)}
+            </p>
+          </div>
         </div>
-        <div className={`mt-3 grid gap-2 ${job.postedByAdmin ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+          <span>Posted {timeAgo(job.postedDate)}</span>
+          <span className={expired || urgent ? 'font-semibold text-red-600' : ''}>
+            {expired ? 'Applications closed' : days}
+          </span>
+        </div>
+        <div className={`mt-3 grid gap-2 ${job.postedByAdmin || expired ? 'grid-cols-1' : 'grid-cols-2'}`}>
           <Link to={`/jobs/${job._id}`} className="btn-outline btn-sm w-full">
             View Details
           </Link>
           {!job.postedByAdmin &&
             (expired ? (
               <span className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg border border-line bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-400">
-                Closed
+                Applications Closed
               </span>
             ) : (
               <Link to={`/jobs/${job._id}?apply=1`} className="btn-primary btn-sm w-full">

@@ -33,7 +33,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { applicationApi, jobApi, savedJobApi } from '../services';
 import { assetUrl, getErrorMessage } from '../services/api';
-import { deadlineLabel, formatDate, formatLocation, formatNumber, formatSalary, isExpired, timeAgo } from '../utils/format';
+import { applicationWindow, deadlineLabel, formatDate, formatLocation, formatNumber, formatSalary, isExpired, timeAgo } from '../utils/format';
 
 export default function JobDetails() {
   const { id } = useParams();
@@ -113,6 +113,7 @@ export default function JobDetails() {
   const government = job?.sector === 'government';
   const gov = job?.government || {};
   const expired = job ? job.isExpired || isExpired(job.applicationDeadline) : false;
+  const { start: applyStart, deadline: applyDeadline } = applicationWindow(job);
   const open = Boolean(job && job.status === 'approved' && job.isActive && !expired);
   const company = job?.company;
 
@@ -126,7 +127,8 @@ export default function JobDetails() {
       { label: 'Experience', value: job.experience || 'Any experience', icon: Clock },
       { label: 'Vacancies', value: job.vacancies ? formatNumber(job.vacancies) : '—', icon: Users },
       { label: 'Posted', value: formatDate(job.postedDate), icon: CalendarClock },
-      { label: 'Deadline', value: formatDate(job.applicationDeadline), icon: CalendarClock },
+      { label: 'Apply from', value: formatDate(job.government?.applicationStartDate || job.postedDate), icon: CalendarClock },
+      { label: 'Last date to apply', value: formatDate(job.applicationDeadline), icon: CalendarClock },
     ];
   }, [job]);
 
@@ -299,7 +301,7 @@ export default function JobDetails() {
                         Verified vacancy
                       </span>
                     )}
-                    {expired && <span className="badge-red">Expired</span>}
+                    {expired && <span className="badge-red">Applications closed</span>}
                     {job.hasApplied && (
                       <span className="badge-green">
                         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -341,6 +343,29 @@ export default function JobDetails() {
                     <span className={`text-xs font-semibold ${expired ? 'text-red-600' : 'text-muted'}`}>
                       {deadlineLabel(job.applicationDeadline)}
                     </span>
+                  </div>
+
+                  <div
+                    className={`mt-4 grid gap-2 rounded-lg border px-3 py-2 text-xs sm:grid-cols-3 ${
+                      expired ? 'border-red-200 bg-red-50' : 'border-emerald-200 bg-emerald-50'
+                    }`}
+                  >
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Application starts</p>
+                      <p className="mt-0.5 text-sm font-semibold text-ink">{formatDate(applyStart)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Last date to apply</p>
+                      <p className={`mt-0.5 text-sm font-semibold ${expired ? 'text-red-700' : 'text-ink'}`}>
+                        {formatDate(applyDeadline)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Status</p>
+                      <p className={`mt-0.5 text-sm font-semibold ${expired ? 'text-red-700' : 'text-emerald-700'}`}>
+                        {expired ? 'Applications closed' : 'Applications open'}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -600,6 +625,12 @@ export default function JobDetails() {
                   <Send className="h-4 w-4" />
                   {government ? 'Track Government Application' : 'Apply Now'}
                 </button>
+              )}
+
+              {!open && (
+                <p className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-semibold text-red-700">
+                  Applications closed
+                </p>
               )}
 
               {job.hasApplied && (
