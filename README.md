@@ -142,7 +142,7 @@ npm run seed
 
 This creates the admin account defined in `server/.env`.
 
-To also load demo employers, jobs, and a demo job seeker:
+To also load demo employers and a demo job seeker:
 
 ```bash
 npm run seed:demo --prefix server
