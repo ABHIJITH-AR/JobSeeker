@@ -22,7 +22,6 @@ async function companyAggregation(match, page, limit) {
                 $and: [
                   { $eq: ['$$j.status', 'approved'] },
                   { $eq: ['$$j.isActive', true] },
-                  { $gte: ['$$j.applicationDeadline', new Date()] },
                 ],
               },
             },
@@ -94,7 +93,6 @@ const getCompanyById = asyncHandler(async (req, res) => {
     employer: profile.user._id,
     status: 'approved',
     isActive: true,
-    applicationDeadline: { $gte: new Date() },
   })
     .sort({ postedDate: -1 })
     .limit(50);
@@ -107,8 +105,7 @@ const getCompanyById = asyncHandler(async (req, res) => {
 });
 
 const getStats = asyncHandler(async (req, res) => {
-  const now = new Date();
-  const base = { status: 'approved', isActive: true, applicationDeadline: { $gte: now } };
+  const base = { status: 'approved', isActive: true };
 
   const [totalJobs, privateJobs, governmentJobs, companies, jobSeekers, states] = await Promise.all([
     Job.countDocuments(base),
@@ -133,8 +130,7 @@ const getStats = asyncHandler(async (req, res) => {
 });
 
 const getHomeData = asyncHandler(async (req, res) => {
-  const now = new Date();
-  const base = { status: 'approved', isActive: true, applicationDeadline: { $gte: now } };
+  const base = { status: 'approved', isActive: true };
 
   const [latestPrivate, latestGovernment, popularJobs, companyResult, totalJobs, privateCount, governmentCount, companyCount, seekerCount, categoryAgg, stateAgg] =
     await Promise.all([

@@ -67,10 +67,13 @@ function isHttpUrl(value) {
 function buildJobFilter(query, forcedSector) {
   const filter = {};
 
-  const includeExpired = query.includeExpired === 'true';
+  // Expired postings stay visible (the UI flags them as "Expired" / "Applications closed")
+  // so the portal never looks empty once every listing has passed its deadline.
+  // Pass `activeOnly=true` (or `includeExpired=false`) to hide them.
+  const activeOnly = query.activeOnly === 'true' || query.includeExpired === 'false';
   filter.status = 'approved';
   filter.isActive = true;
-  if (!includeExpired) filter.applicationDeadline = { $gte: new Date() };
+  if (activeOnly) filter.applicationDeadline = { $gte: new Date() };
 
   const sector = forcedSector || (['private', 'government'].includes(query.sector) ? query.sector : null);
   if (sector) filter.sector = sector;
@@ -106,9 +109,10 @@ function buildJobFilter(query, forcedSector) {
 
   const deadlineWithin = parseNumber(query.deadlineWithinDays);
   if (deadlineWithin !== null) {
+    // "Closing within N days" only meaningfully applies to jobs still open.
     const now = new Date();
     const until = new Date(now.getTime() + deadlineWithin * 24 * 60 * 60 * 1000);
-    filter.applicationDeadline = { ...(filter.applicationDeadline || {}), $lte: until };
+    filter.applicationDeadline = { $gte: now, $lte: until };
   }
 
   const postedWithin = parseNumber(query.postedWithinDays);
@@ -177,15 +181,22 @@ async function queryJobs(req, res, forcedSector) {
   const filter = buildJobFilter(req.query, forcedSector);
   const sort = buildSort(req.query.sort);
 
+  // Sort live vacancies ahead of expired ones (within each group the requested sort applies).
   const [jobs, total] = await Promise.all([
-    Job.find(filter)
-      .sort(sort)
-      .skip((page - 1) * limit)
-      .limit(limit),
+    Job.aggregate([
+      { $match: filter },
+      { $addFields: { __expired: { $cond: [{ $lt: ['$applicationDeadline', new Date()] }, 1, 0] } } },
+      { $sort: { __expired: 1, ...sort } },
+      { $skip: (page - 1) * limit },
+      { $limit: limit },
+    ]),
     Job.countDocuments(filter),
   ]);
 
-  const data = jobs.map((job) => job.publicJSON());
+  const data = jobs.map((job) => {
+    delete job.__expired;
+    return Job.hydrate(job).publicJSON();
+  });
 
   res.json({
     success: true,
