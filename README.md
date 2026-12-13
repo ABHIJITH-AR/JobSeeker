@@ -181,6 +181,12 @@ VITE_API_URL=https://your-api.example.com/api
 VITE_SERVER_URL=https://your-api.example.com
 ```
 
+The dev server proxies `/api` and `/uploads` to `VITE_PROXY_TARGET` (default `http://localhost:5000`). To preview the site with live data without running MongoDB locally, set:
+
+```env
+VITE_PROXY_TARGET=https://jobseeker-jj23.onrender.com
+```
+
 ### 4. Seed the database
 
 ```bash
@@ -320,6 +326,13 @@ Registration only allows `jobseeker` and `employer`. Admin accounts are created 
 
 - Ensure MongoDB is running locally (`mongodb://127.0.0.1:27017/jobseeker`) or that your Atlas URI is correct.
 - For Atlas, whitelist your current IP and URL-encode special characters in the password.
+
+**No jobs appear / "Could not load jobs"**
+
+- The frontend needs the API. Run `npm run dev` from the project root so both server and client start.
+- If you only run the client, point the Vite proxy at a running API in `client/.env`:
+  `VITE_PROXY_TARGET=https://jobseeker-jj23.onrender.com`.
+- Check `http://localhost:5000/api/health`; if it fails, the backend or database is not up.
 
 **Server exits immediately**
 
