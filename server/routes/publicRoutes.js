@@ -1,6 +1,7 @@
 const express = require('express');
 const { body } = require('express-validator');
 const validate = require('../middleware/validate');
+const { optionalAuth } = require('../middleware/auth');
 const {
   getCompanies,
   getCompanyById,
@@ -11,10 +12,10 @@ const {
 
 const router = express.Router();
 
-router.get('/home', getHomeData);
+router.get('/home', optionalAuth, getHomeData);
 router.get('/stats', getStats);
-router.get('/companies', getCompanies);
-router.get('/companies/:id', getCompanyById);
+router.get('/companies', optionalAuth, getCompanies);
+router.get('/companies/:id', optionalAuth, getCompanyById);
 
 router.post(
   '/contact',

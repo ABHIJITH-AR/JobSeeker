@@ -19,10 +19,10 @@ const {
 const router = express.Router();
 
 router.get('/meta', getJobMeta);
-router.get('/search', searchJobs);
-router.get('/private', getPrivateJobs);
-router.get('/government', getGovernmentJobs);
-router.get('/', listJobs);
+router.get('/search', optionalAuth, searchJobs);
+router.get('/private', optionalAuth, getPrivateJobs);
+router.get('/government', optionalAuth, getGovernmentJobs);
+router.get('/', optionalAuth, listJobs);
 
 router.post(
   '/',

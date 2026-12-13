@@ -8,7 +8,13 @@ const { getAdminEmployerIds, withAdminPostingFlag } = require('../utils/jobPosti
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const regex = (value) => new RegExp(escapeRegex(value), 'i');
 
-async function companyAggregation(match, page, limit) {
+async function companyAggregation(match, page, limit, includeExpired = true) {
+  const jobConditions = [
+    { $eq: ['$$j.status', 'approved'] },
+    { $eq: ['$$j.isActive', true] },
+  ];
+  if (!includeExpired) jobConditions.push({ $gte: ['$$j.applicationDeadline', new Date()] });
+
   const pipeline = [
     { $match: match },
     { $lookup: { from: 'jobs', localField: 'user', foreignField: 'employer', as: 'jobs' } },
@@ -19,12 +25,7 @@ async function companyAggregation(match, page, limit) {
             $filter: {
               input: '$jobs',
               as: 'j',
-              cond: {
-                $and: [
-                  { $eq: ['$$j.status', 'approved'] },
-                  { $eq: ['$$j.isActive', true] },
-                ],
-              },
+              cond: { $and: jobConditions },
             },
           },
         },
@@ -75,7 +76,7 @@ const getCompanies = asyncHandler(async (req, res) => {
   if (req.query.state) match.state = regex(req.query.state);
   if (req.query.verified === 'true') match.isVerified = true;
 
-  const { companies, total } = await companyAggregation(match, page, limit);
+  const { companies, total } = await companyAggregation(match, page, limit, Boolean(req.user));
 
   res.json({
     success: true,
@@ -90,11 +91,14 @@ const getCompanyById = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Company not found.' });
   }
 
-  const jobs = await Job.find({
+  const jobFilter = {
     employer: profile.user._id,
     status: 'approved',
     isActive: true,
-  })
+  };
+  if (!req.user) jobFilter.applicationDeadline = { $gte: new Date() };
+
+  const jobs = await Job.find(jobFilter)
     .sort({ postedDate: -1 })
     .limit(50);
 
@@ -108,7 +112,7 @@ const getCompanyById = asyncHandler(async (req, res) => {
 });
 
 const getStats = asyncHandler(async (req, res) => {
-  const base = { status: 'approved', isActive: true };
+  const base = { status: 'approved', isActive: true, applicationDeadline: { $gte: new Date() } };
 
   const [totalJobs, privateJobs, governmentJobs, companies, jobSeekers, states] = await Promise.all([
     Job.countDocuments(base),
@@ -133,14 +137,20 @@ const getStats = asyncHandler(async (req, res) => {
 });
 
 const getHomeData = asyncHandler(async (req, res) => {
-  const base = { status: 'approved', isActive: true };
+  const now = new Date();
+  // Guests only see live vacancies; logged-in visitors also see expired ones.
+  const base = {
+    status: 'approved',
+    isActive: true,
+    ...(req.user ? {} : { applicationDeadline: { $gte: now } }),
+  };
 
   const [latestPrivate, latestGovernment, popularJobs, companyResult, totalJobs, privateCount, governmentCount, companyCount, seekerCount, categoryAgg, stateAgg] =
     await Promise.all([
       Job.find({ ...base, sector: 'private' }).sort({ postedDate: -1 }).limit(6),
       Job.find({ ...base, sector: 'government' }).sort({ postedDate: -1 }).limit(6),
       Job.find(base).sort({ views: -1, postedDate: -1 }).limit(6),
-      companyAggregation({}, 1, 8),
+      companyAggregation({}, 1, 8, Boolean(req.user)),
       Job.countDocuments(base),
       Job.countDocuments({ ...base, sector: 'private' }),
       Job.countDocuments({ ...base, sector: 'government' }),

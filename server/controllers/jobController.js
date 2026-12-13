@@ -65,13 +65,13 @@ function isHttpUrl(value) {
   }
 }
 
-function buildJobFilter(query, forcedSector) {
+function buildJobFilter(query, forcedSector, isAuthenticated = false) {
   const filter = {};
 
-  // Expired postings stay visible (the UI flags them as "Expired" / "Applications closed")
-  // so the portal never looks empty once every listing has passed its deadline.
-  // Pass `activeOnly=true` (or `includeExpired=false`) to hide them.
-  const activeOnly = query.activeOnly === 'true' || query.includeExpired === 'false';
+  // Expired postings stay visible to logged-in users (the UI flags them as
+  // "Expired" / "Applications closed") so the portal never looks empty once
+  // every listing has passed its deadline. Guests only see live vacancies.
+  const activeOnly = query.activeOnly === 'true' || query.includeExpired === 'false' || !isAuthenticated;
   filter.status = 'approved';
   filter.isActive = true;
   if (activeOnly) filter.applicationDeadline = { $gte: new Date() };
@@ -179,7 +179,7 @@ function buildSort(sort) {
 async function queryJobs(req, res, forcedSector) {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
-  const filter = buildJobFilter(req.query, forcedSector);
+  const filter = buildJobFilter(req.query, forcedSector, Boolean(req.user));
   const sort = buildSort(req.query.sort);
 
   // Sort live vacancies ahead of expired ones (within each group the requested sort applies).
