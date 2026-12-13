@@ -34,8 +34,6 @@ app.use(
 
 const defaultOrigins = [
   'http://localhost:5173',
-  'http://localhost:3000',
-  'https://jobseeker-ecru.vercel.app',
 ];
 
 const allowedOrigins = [...(process.env.CLIENT_URL || '').split(','), ...defaultOrigins]
@@ -44,11 +42,15 @@ const allowedOrigins = [...(process.env.CLIENT_URL || '').split(','), ...default
   .filter((origin, index, list) => list.indexOf(origin) === index);
 
 const vercelPreviewOrigin = /^https:\/\/jobseeker-[a-z0-9-]+\.vercel\.app$/i;
+// Vite automatically picks the next free port (5174, 5175, ...) when 5173 is
+// taken, so accept any localhost port while running in development.
+const devLocalhostOrigin = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/i;
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || vercelPreviewOrigin.test(origin)) {
+      const isDevLocalhost = process.env.NODE_ENV !== 'production' && devLocalhostOrigin.test(origin);
+      if (!origin || allowedOrigins.includes(origin) || vercelPreviewOrigin.test(origin) || isDevLocalhost) {
         return callback(null, true);
       }
       const error = new Error(`Origin ${origin} is not allowed by CORS.`);
