@@ -259,6 +259,10 @@ export default function ManageJobs() {
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <CalendarClock className="h-3.5 w-3.5 text-brand" />
+                        Starts {formatDate(job.postedDate)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarClock className="h-3.5 w-3.5 text-brand" />
                         Deadline {formatDate(job.applicationDeadline)}
                       </span>
                       <span className="inline-flex items-center gap-1.5">

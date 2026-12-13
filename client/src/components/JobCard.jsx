@@ -63,19 +63,20 @@ export default function JobCard({ job, className = '' }) {
           <span>Posted {timeAgo(job.postedDate)}</span>
           <span className={urgent ? 'font-semibold text-red-600' : ''}>{days}</span>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className={`mt-3 grid gap-2 ${job.postedByAdmin ? 'grid-cols-1' : 'grid-cols-2'}`}>
           <Link to={`/jobs/${job._id}`} className="btn-outline btn-sm w-full">
             View Details
           </Link>
-          {expired ? (
-            <span className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg border border-line bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-400">
-              Closed
-            </span>
-          ) : (
-            <Link to={`/jobs/${job._id}?apply=1`} className="btn-primary btn-sm w-full">
-              Apply Now
-            </Link>
-          )}
+          {!job.postedByAdmin &&
+            (expired ? (
+              <span className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg border border-line bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-400">
+                Closed
+              </span>
+            ) : (
+              <Link to={`/jobs/${job._id}?apply=1`} className="btn-primary btn-sm w-full">
+                Apply Now
+              </Link>
+            ))}
         </div>
       </div>
     </article>

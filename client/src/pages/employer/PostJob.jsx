@@ -48,6 +48,7 @@ const buildEmptyForm = () => ({
   jobType: 'Full Time',
   workMode: 'On-site',
   vacancies: '1',
+  postedDate: toDateInput(new Date()),
   applicationDeadline: defaultDeadline(),
   salaryMin: '',
   salaryMax: '',
@@ -127,6 +128,7 @@ export default function PostJob() {
             jobType: data.jobType || 'Full Time',
             workMode: data.workMode || 'On-site',
             vacancies: data.vacancies ? String(data.vacancies) : '1',
+            postedDate: toDateInput(data.postedDate),
             applicationDeadline: toDateInput(data.applicationDeadline),
             salaryMin: data.salaryMin !== null && data.salaryMin !== undefined ? String(data.salaryMin) : '',
             salaryMax: data.salaryMax !== null && data.salaryMax !== undefined ? String(data.salaryMax) : '',
@@ -245,6 +247,12 @@ export default function PostJob() {
     else if (new Date(form.applicationDeadline).getTime() <= Date.now()) {
       next.applicationDeadline = 'Application deadline must be in the future.';
     }
+    if (isAdmin) {
+      if (!form.postedDate) next.postedDate = 'Select a start date.';
+      else if (form.applicationDeadline && new Date(form.postedDate).getTime() > new Date(form.applicationDeadline).getTime()) {
+        next.postedDate = 'Start date must be on or before the application deadline.';
+      }
+    }
     if (form.salaryMin && form.salaryMax && Number(form.salaryMin) > Number(form.salaryMax)) {
       next.salaryMax = 'Maximum salary must be greater than or equal to minimum salary.';
     }
@@ -284,6 +292,7 @@ export default function PostJob() {
       workMode: form.workMode,
       vacancies: form.vacancies || 1,
       applicationDeadline: form.applicationDeadline,
+      postedDate: form.postedDate || undefined,
       state: form.state,
       district: form.district,
       city: form.city,
@@ -449,6 +458,18 @@ export default function PostJob() {
               value={form.vacancies}
               onChange={(event) => update('vacancies', event.target.value)}
             />
+            {isAdmin && (
+              <Input
+                label="Start date"
+                type="date"
+                required
+                value={form.postedDate}
+                error={errors.postedDate}
+                onChange={(event) => update('postedDate', event.target.value)}
+                help="Date shown as when this vacancy was posted."
+                className="sm:max-w-xs"
+              />
+            )}
             <Input
               label="Application deadline"
               type="date"
@@ -457,7 +478,7 @@ export default function PostJob() {
               error={errors.applicationDeadline}
               min={toDateInput(new Date())}
               onChange={(event) => update('applicationDeadline', event.target.value)}
-              className="sm:col-span-2 sm:max-w-xs"
+              className={isAdmin ? 'sm:max-w-xs' : 'sm:col-span-2 sm:max-w-xs'}
             />
           </div>
         </div>

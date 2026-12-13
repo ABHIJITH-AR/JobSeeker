@@ -3,6 +3,7 @@ const User = require('../models/User');
 const EmployerProfile = require('../models/EmployerProfile');
 const ContactMessage = require('../models/ContactMessage');
 const asyncHandler = require('../middleware/asyncHandler');
+const { getAdminEmployerIds, withAdminPostingFlag } = require('../utils/jobPosting');
 
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const regex = (value) => new RegExp(escapeRegex(value), 'i');
@@ -97,10 +98,12 @@ const getCompanyById = asyncHandler(async (req, res) => {
     .sort({ postedDate: -1 })
     .limit(50);
 
+  const adminIds = await getAdminEmployerIds();
+
   res.json({
     success: true,
     company: profile.toObject(),
-    jobs: jobs.map((job) => job.publicJSON()),
+    jobs: jobs.map((job) => withAdminPostingFlag(job.publicJSON(), adminIds)),
   });
 });
 
@@ -158,11 +161,13 @@ const getHomeData = asyncHandler(async (req, res) => {
       ]),
     ]);
 
+  const adminIds = await getAdminEmployerIds();
+
   res.json({
     success: true,
-    latestPrivate: latestPrivate.map((job) => job.publicJSON()),
-    latestGovernment: latestGovernment.map((job) => job.publicJSON()),
-    popularJobs: popularJobs.map((job) => job.publicJSON()),
+    latestPrivate: latestPrivate.map((job) => withAdminPostingFlag(job.publicJSON(), adminIds)),
+    latestGovernment: latestGovernment.map((job) => withAdminPostingFlag(job.publicJSON(), adminIds)),
+    popularJobs: popularJobs.map((job) => withAdminPostingFlag(job.publicJSON(), adminIds)),
     featuredCompanies: companyResult.companies,
     stats: {
       totalJobs,

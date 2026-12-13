@@ -80,6 +80,7 @@ export default function JobDetails() {
 
   useEffect(() => {
     if (searchParams.get('apply') !== '1') return;
+    if (!job || job.postedByAdmin) return;
     if (user?.role === 'jobseeker') {
       setApplyOpen(true);
       return;
@@ -92,7 +93,7 @@ export default function JobDetails() {
       toast.error('Please register or log in to apply for jobs.');
       navigate('/login', { state: { from: `/jobs/${id}?apply=1` } }, { replace: true });
     }
-  }, [searchParams, user, id, navigate, toast]);
+  }, [searchParams, user, id, navigate, toast, job]);
 
   useEffect(() => {
     if (!job) return undefined;
@@ -344,22 +345,24 @@ export default function JobDetails() {
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-5">
-                {open ? (
-                  job.hasApplied ? (
-                    <button type="button" className="btn-primary" disabled>
-                      <CheckCircle2 className="h-4 w-4" />
-                      {applyLabel}
-                    </button>
+                {!job.postedByAdmin && (
+                  open ? (
+                    job.hasApplied ? (
+                      <button type="button" className="btn-primary" disabled>
+                        <CheckCircle2 className="h-4 w-4" />
+                        {applyLabel}
+                      </button>
+                    ) : (
+                      <button type="button" className="btn-primary" onClick={openApply}>
+                        <Send className="h-4 w-4" />
+                        {applyLabel}
+                      </button>
+                    )
                   ) : (
-                    <button type="button" className="btn-primary" onClick={openApply}>
-                      <Send className="h-4 w-4" />
+                    <button type="button" className="btn-outline" disabled>
                       {applyLabel}
                     </button>
                   )
-                ) : (
-                  <button type="button" className="btn-outline" disabled>
-                    {applyLabel}
-                  </button>
                 )}
 
                 <button type="button" className="btn-outline" onClick={handleSave} disabled={saving}>
@@ -383,6 +386,13 @@ export default function JobDetails() {
                     <ExternalLink className="h-4 w-4" />
                     Official Website
                   </a>
+                )}
+
+                {job.postedByAdmin && (
+                  <p className="w-full text-xs leading-5 text-muted">
+                    This vacancy is posted by the JobSeeker team. Apply through the official website or the contact details
+                    given in the description.
+                  </p>
                 )}
               </div>
             </div>

@@ -15,6 +15,7 @@ const {
   WORK_MODES,
 } = require('../utils/constants');
 const { createNotification, createManyNotifications } = require('./notificationController');
+const { getAdminEmployerIds, withAdminPostingFlag } = require('../utils/jobPosting');
 
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const regex = (value) => new RegExp(escapeRegex(value), 'i');
@@ -182,7 +183,7 @@ async function queryJobs(req, res, forcedSector) {
   const sort = buildSort(req.query.sort);
 
   // Sort live vacancies ahead of expired ones (within each group the requested sort applies).
-  const [jobs, total] = await Promise.all([
+  const [jobs, total, adminIds] = await Promise.all([
     Job.aggregate([
       { $match: filter },
       { $addFields: { __expired: { $cond: [{ $lt: ['$applicationDeadline', new Date()] }, 1, 0] } } },
@@ -191,11 +192,12 @@ async function queryJobs(req, res, forcedSector) {
       { $limit: limit },
     ]),
     Job.countDocuments(filter),
+    getAdminEmployerIds(),
   ]);
 
   const data = jobs.map((job) => {
     delete job.__expired;
-    return Job.hydrate(job).publicJSON();
+    return withAdminPostingFlag(Job.hydrate(job).publicJSON(), adminIds);
   });
 
   res.json({
@@ -233,6 +235,8 @@ const getJobById = asyncHandler(async (req, res) => {
   Job.updateOne({ _id: job._id }, { $inc: { views: 1 } }).catch(() => {});
 
   const data = job.publicJSON();
+  const adminIds = await getAdminEmployerIds();
+  data.postedByAdmin = adminIds.has(String(job.employer));
   data.applicationCount = await Application.countDocuments({ job: job._id });
 
   if (job.sector === 'private') {
@@ -473,6 +477,14 @@ const updateJob = asyncHandler(async (req, res) => {
       return res.status(422).json({ success: false, message: 'Application deadline is not a valid date.' });
     }
     job.applicationDeadline = deadline;
+  }
+
+  if (isAdmin && req.body.postedDate !== undefined) {
+    const postedDate = new Date(req.body.postedDate);
+    if (Number.isNaN(postedDate.getTime())) {
+      return res.status(422).json({ success: false, message: 'Start date is not a valid date.' });
+    }
+    job.postedDate = postedDate;
   }
 
   const loc = job.location || {};
