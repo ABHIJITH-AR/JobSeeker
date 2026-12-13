@@ -8,6 +8,14 @@ India's all-in-one portal for **private and government jobs**. JobSeeker connect
 
 ---
 
+## Screenshot
+
+**Find Jobs** — every open vacancy shows when applications open, the last date to apply, and a clear **Apply Now** action.
+
+![Find Jobs page showing open vacancies with apply dates, deadlines, and Apply Now buttons](docs/screenshots/find-jobs.png)
+
+---
+
 ## Highlights
 
 - Private + government job search with keyword, category, location, qualification, experience, salary, and deadline filters
