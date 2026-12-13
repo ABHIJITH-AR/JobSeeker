@@ -15,7 +15,8 @@ const PROFILE_DIR = path.join(UPLOAD_ROOT, 'profiles');
 
 const MAX_RESUME_MB = Number(process.env.MAX_RESUME_MB || 5);
 const MAX_LOGO_MB = Number(process.env.MAX_LOGO_MB || 2);
-const MAX_GLOBAL_MB = Math.max(MAX_RESUME_MB, MAX_LOGO_MB);
+const MAX_NOTIFICATION_MB = Number(process.env.MAX_NOTIFICATION_MB || 8);
+const MAX_GLOBAL_MB = Math.max(MAX_RESUME_MB, MAX_LOGO_MB, MAX_NOTIFICATION_MB);
 
 const RESUME_MIME = new Set([
   'application/pdf',
@@ -79,6 +80,82 @@ function cleanupFile(file) {
   }
 }
 
+function cleanupFiles(files) {
+  if (!files) return;
+  if (Array.isArray(files)) {
+    files.forEach(cleanupFile);
+    return;
+  }
+  Object.values(files).forEach((value) => {
+    if (Array.isArray(value)) value.forEach(cleanupFile);
+    else cleanupFile(value);
+  });
+}
+
+// Remove every file attached to a request (single `upload.single` or the
+// `upload.fields` object). Safe to call when nothing was uploaded.
+function cleanupRequestFiles(req) {
+  if (!req) return;
+  if (req.files) cleanupFiles(req.files);
+  else cleanupFile(req.file);
+}
+
+// Remove a previously stored public upload referenced by its URL path,
+// e.g. "/uploads/logos/123-logo.png". External URLs and paths outside the
+// uploads directory are ignored.
+function cleanupStoredFile(publicPath) {
+  if (!publicPath || typeof publicPath !== 'string') return;
+  if (!publicPath.startsWith('/uploads/')) return;
+  const absolute = path.resolve(UPLOAD_ROOT, publicPath.replace(/^\/uploads\//, ''));
+  if (absolute !== UPLOAD_ROOT && !absolute.startsWith(`${UPLOAD_ROOT}${path.sep}`)) return;
+  if (!fs.existsSync(absolute)) return;
+  try {
+    fs.unlinkSync(absolute);
+  } catch (err) {
+    // ignore cleanup failures
+  }
+}
+
+const FIELD_SIZE_LIMITS_MB = {
+  resume: MAX_RESUME_MB,
+  logo: MAX_LOGO_MB,
+  photo: MAX_LOGO_MB,
+  notificationPdf: MAX_NOTIFICATION_MB,
+};
+
+const FIELD_LABELS = {
+  resume: 'Resume',
+  logo: 'Company logo',
+  photo: 'Profile photo',
+  notificationPdf: 'Official notification PDF',
+};
+
+function uploadedFiles(req) {
+  if (req.file) return [req.file];
+  if (!req.files) return [];
+  if (Array.isArray(req.files)) return req.files;
+  return Object.values(req.files).flat().filter(Boolean);
+}
+
+// Multer only enforces one global limit, so check each field against its own
+// limit. Logos and photos stay small even though notification PDFs may be larger.
+function checkFileSizes(req, res, next) {
+  const tooLarge = uploadedFiles(req).find((file) => {
+    const limit = FIELD_SIZE_LIMITS_MB[file.fieldname];
+    return limit && file.size > limit * 1024 * 1024;
+  });
+
+  if (!tooLarge) return next();
+
+  cleanupRequestFiles(req);
+  const limit = FIELD_SIZE_LIMITS_MB[tooLarge.fieldname];
+  const label = FIELD_LABELS[tooLarge.fieldname] || 'File';
+  return res.status(413).json({
+    success: false,
+    message: `${label} must be smaller than ${limit}MB.`,
+  });
+}
+
 function fileMeta(file) {
   if (!file) return null;
   return {
@@ -102,6 +179,10 @@ module.exports = {
     { name: 'notificationPdf', maxCount: 1 },
   ]),
   cleanupFile,
+  cleanupFiles,
+  cleanupRequestFiles,
+  cleanupStoredFile,
+  checkFileSizes,
   fileMeta,
   RESUME_DIR,
   LOGO_DIR,
@@ -109,4 +190,5 @@ module.exports = {
   PROFILE_DIR,
   MAX_RESUME_MB,
   MAX_LOGO_MB,
+  MAX_NOTIFICATION_MB,
 };

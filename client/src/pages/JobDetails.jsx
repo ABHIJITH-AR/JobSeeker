@@ -228,7 +228,8 @@ export default function JobDetails() {
         toast.success('Job link copied to clipboard.');
       }
     } catch (err) {
-      // Sharing was cancelled or is unavailable.
+      if (err && err.name === 'AbortError') return;
+      toast.error('Could not share this job. Copy the address from your browser to share it.');
     }
   };
 

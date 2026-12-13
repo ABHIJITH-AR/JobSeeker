@@ -3,7 +3,7 @@ const path = require('path');
 const JobSeekerProfile = require('../models/JobSeekerProfile');
 const User = require('../models/User');
 const asyncHandler = require('../middleware/asyncHandler');
-const { fileMeta, cleanupFile, MAX_RESUME_MB, MAX_LOGO_MB, RESUME_DIR } = require('../middleware/upload');
+const { fileMeta, cleanupFile, cleanupStoredFile, MAX_RESUME_MB, MAX_LOGO_MB, RESUME_DIR } = require('../middleware/upload');
 const { STATES } = require('../data/indiaLocations');
 
 function safeResumePath(relativePath) {
@@ -104,19 +104,23 @@ const uploadResume = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Profile not found.' });
   }
 
-  if (profile.resume && profile.resume.path) {
-    const oldPath = safeResumePath(profile.resume.path);
-    if (oldPath && fs.existsSync(oldPath)) {
-      try {
-        fs.unlinkSync(oldPath);
-      } catch (err) {
-        // ignore
-      }
-    }
-  }
+  const oldResumePath = profile.resume && profile.resume.path ? safeResumePath(profile.resume.path) : null;
 
   profile.resume = fileMeta(req.file);
-  await profile.save();
+  try {
+    await profile.save();
+  } catch (err) {
+    cleanupFile(req.file);
+    throw err;
+  }
+
+  if (oldResumePath && fs.existsSync(oldResumePath)) {
+    try {
+      fs.unlinkSync(oldResumePath);
+    } catch (err) {
+      // ignore
+    }
+  }
 
   return res.json({ success: true, message: 'Resume uploaded successfully.', resume: profile.resume });
 });
@@ -140,6 +144,8 @@ const deleteResume = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'No resume to delete.' });
   }
   const absolute = safeResumePath(profile.resume.path);
+  profile.resume = null;
+  await profile.save();
   if (absolute && fs.existsSync(absolute)) {
     try {
       fs.unlinkSync(absolute);
@@ -147,8 +153,6 @@ const deleteResume = asyncHandler(async (req, res) => {
       // ignore
     }
   }
-  profile.resume = null;
-  await profile.save();
   return res.json({ success: true, message: 'Resume deleted successfully.' });
 });
 
@@ -167,19 +171,15 @@ const uploadProfilePhoto = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Profile not found.' });
   }
 
-  if (profile.profilePhoto && profile.profilePhoto.startsWith('/uploads/profiles/')) {
-    const oldPath = path.join(__dirname, '..', profile.profilePhoto.replace(/^\//, ''));
-    if (fs.existsSync(oldPath)) {
-      try {
-        fs.unlinkSync(oldPath);
-      } catch (err) {
-        // ignore
-      }
-    }
-  }
-
+  const oldPhoto = profile.profilePhoto;
   profile.profilePhoto = `/uploads/profiles/${req.file.filename}`;
-  await profile.save();
+  try {
+    await profile.save();
+  } catch (err) {
+    cleanupFile(req.file);
+    throw err;
+  }
+  if (oldPhoto) cleanupStoredFile(oldPhoto);
 
   return res.json({ success: true, message: 'Profile photo updated successfully.', profilePhoto: profile.profilePhoto });
 });

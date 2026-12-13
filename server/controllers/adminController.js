@@ -6,9 +6,7 @@ const JobSeekerProfile = require('../models/JobSeekerProfile');
 const ContactMessage = require('../models/ContactMessage');
 const asyncHandler = require('../middleware/asyncHandler');
 const { createNotification, createManyNotifications } = require('./notificationController');
-
-const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const regex = (value) => new RegExp(escapeRegex(value), 'i');
+const { regex } = require('../utils/regex');
 
 function isHttpUrl(value) {
   try {

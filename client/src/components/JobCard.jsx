@@ -11,6 +11,8 @@ export default function JobCard({ job, className = '' }) {
   const verified = government && job.government?.isVerified;
   const days = deadlineLabel(job.applicationDeadline);
   const urgent = !expired && (job.applicationDeadline ? new Date(job.applicationDeadline).getTime() - Date.now() < 3 * 86400000 : false);
+  const postedAgo = job.postedDate ? Date.now() - new Date(job.postedDate).getTime() : null;
+  const recentlyPosted = !expired && postedAgo !== null && postedAgo >= 0 && postedAgo < 3 * 86400000;
 
   return (
     <article className={`card card-hover flex flex-col p-5 ${className}`}>
@@ -25,6 +27,7 @@ export default function JobCard({ job, className = '' }) {
                 Verified
               </span>
             )}
+            {recentlyPosted && <span className="badge-amber">New</span>}
             {expired && <span className="badge-red">Expired</span>}
           </div>
           <h3 className="mt-2 line-clamp-2 text-base font-bold leading-snug text-ink">

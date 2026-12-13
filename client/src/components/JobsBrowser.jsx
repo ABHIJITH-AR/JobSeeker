@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, SlidersHorizontal } from 'lucide-react';
+import { AlertTriangle, BookmarkCheck, BookmarkPlus, SlidersHorizontal } from 'lucide-react';
 import JobCard from './JobCard';
 import FilterPanel from './FilterPanel';
 import Pagination from './Pagination';
 import EmptyState from './EmptyState';
+import SavedSearches from './SavedSearches';
 import { JobCardSkeleton } from './LoadingSpinner';
+import { useToast } from '../context/ToastContext';
 import { getErrorMessage } from '../services/api';
 import { jobApi } from '../services';
+import {
+  SAVED_SEARCH_EVENT,
+  addSavedSearch,
+  clearSavedSearches,
+  describeSearch,
+  getSavedSearches,
+  removeSavedSearch,
+} from '../utils/savedSearches';
 
 function parseFilters(searchParams, sector) {
   return {
@@ -46,6 +56,7 @@ const FILTER_KEYS = [
 ];
 
 export default function JobsBrowser({ sector = 'all', title, subtitle, eyebrow = 'Find Jobs' }) {
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryString = searchParams.toString();
   const applied = useMemo(() => parseFilters(new URLSearchParams(queryString), sector), [queryString, sector]);
@@ -57,7 +68,37 @@ export default function JobsBrowser({ sector = 'all', title, subtitle, eyebrow =
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [savedSearches, setSavedSearches] = useState(getSavedSearches);
   const resultsRef = useRef(null);
+
+  const listingBasePath =
+    sector === 'private' ? '/private-jobs' : sector === 'government' ? '/government-jobs' : '/jobs';
+
+  const currentSearchPath = useMemo(() => {
+    const params = new URLSearchParams(queryString);
+    params.delete('page');
+    const query = params.toString();
+    return query ? `${listingBasePath}?${query}` : listingBasePath;
+  }, [queryString, listingBasePath]);
+
+  const hasFiltersToSave =
+    FILTER_KEYS.filter((key) => {
+      if (key === 'sector' && sector !== 'all') return false;
+      const value = applied[key];
+      return value !== '' && value !== false && value !== undefined && value !== null;
+    }).length > 0;
+
+  const currentSearchSaved = savedSearches.some((search) => search.path === currentSearchPath);
+
+  useEffect(() => {
+    const sync = () => setSavedSearches(getSavedSearches());
+    window.addEventListener(SAVED_SEARCH_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(SAVED_SEARCH_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   useEffect(() => {
     setDraft(applied);
@@ -145,6 +186,21 @@ export default function JobsBrowser({ sector = 'all', title, subtitle, eyebrow =
     scrollToResults();
   };
 
+  const handleSaveSearch = () => {
+    if (currentSearchSaved) {
+      setSavedSearches(removeSavedSearch(currentSearchPath));
+      toast.info('Saved search removed.');
+      return;
+    }
+    setSavedSearches(addSavedSearch({ path: currentSearchPath, label: describeSearch(applied) }));
+    toast.success('Search saved. Reopen it any time from the top of the results.');
+  };
+
+  const handleClearSavedSearches = () => {
+    setSavedSearches(clearSavedSearches());
+    toast.info('All saved searches cleared.');
+  };
+
   return (
     <section className="bg-white">
       <div className="container-page py-10">
@@ -154,7 +210,7 @@ export default function JobsBrowser({ sector = 'all', title, subtitle, eyebrow =
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">{title}</h1>
             {subtitle && <p className="section-subtitle">{subtitle}</p>}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <label className="whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted" htmlFor="jobs-sort">
               Sort by
             </label>
@@ -170,6 +226,26 @@ export default function JobsBrowser({ sector = 'all', title, subtitle, eyebrow =
               <option value="deadline">Closing soon</option>
               <option value="popular">Most viewed</option>
             </select>
+            <button
+              type="button"
+              onClick={handleSaveSearch}
+              disabled={!hasFiltersToSave && !currentSearchSaved}
+              className="btn-outline btn-sm h-10"
+              title={
+                hasFiltersToSave || currentSearchSaved
+                  ? currentSearchSaved
+                    ? 'Remove this saved search'
+                    : 'Save these filters for later'
+                  : 'Apply a filter first to save this search'
+              }
+            >
+              {currentSearchSaved ? (
+                <BookmarkCheck className="h-4 w-4 text-brand" />
+              ) : (
+                <BookmarkPlus className="h-4 w-4" />
+              )}
+              {currentSearchSaved ? 'Saved' : 'Save search'}
+            </button>
           </div>
         </div>
 
@@ -200,6 +276,15 @@ export default function JobsBrowser({ sector = 'all', title, subtitle, eyebrow =
           </aside>
 
           <div ref={resultsRef}>
+            {savedSearches.length > 0 && (
+              <SavedSearches
+                searches={savedSearches}
+                onRemove={(path) => setSavedSearches(removeSavedSearch(path))}
+                onClear={handleClearSavedSearches}
+                className="mb-4"
+              />
+            )}
+
             <div className="mb-4 hidden items-center justify-between lg:flex">
               <p className="text-sm text-muted">
                 {loading ? 'Searching jobs...' : `${pagination?.total || 0} job${pagination?.total === 1 ? '' : 's'} found`}

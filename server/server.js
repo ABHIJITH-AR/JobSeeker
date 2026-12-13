@@ -51,7 +51,9 @@ app.use(
       if (!origin || allowedOrigins.includes(origin) || vercelPreviewOrigin.test(origin)) {
         return callback(null, true);
       }
-      return callback(new Error('Origin not allowed by CORS'));
+      const error = new Error(`Origin ${origin} is not allowed by CORS.`);
+      error.statusCode = 403;
+      return callback(error);
     },
     credentials: true,
   })

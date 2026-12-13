@@ -9,6 +9,16 @@ export function LoadingSpinner({ label = 'Loading...', className = '' }) {
   );
 }
 
+// Used inside layouts so the navbar / sidebar stay visible while a lazy page
+// chunk is downloading.
+export function PageSectionLoader({ label = 'Loading...' }) {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center py-12">
+      <LoadingSpinner label={label} />
+    </div>
+  );
+}
+
 export function PageLoader({ label = 'Loading JobSeeker...' }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white">

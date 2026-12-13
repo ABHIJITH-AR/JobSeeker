@@ -4,9 +4,7 @@ const EmployerProfile = require('../models/EmployerProfile');
 const ContactMessage = require('../models/ContactMessage');
 const asyncHandler = require('../middleware/asyncHandler');
 const { getAdminEmployerIds, withAdminPostingFlag } = require('../utils/jobPosting');
-
-const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const regex = (value) => new RegExp(escapeRegex(value), 'i');
+const { regex } = require('../utils/regex');
 
 async function companyAggregation(match, page, limit, includeExpired = true) {
   const jobConditions = [

@@ -1,11 +1,10 @@
-const fs = require('fs');
-const path = require('path');
 const EmployerProfile = require('../models/EmployerProfile');
 const Job = require('../models/Job');
 const Application = require('../models/Application');
 const asyncHandler = require('../middleware/asyncHandler');
-const { cleanupFile } = require('../middleware/upload');
+const { cleanupFile, cleanupStoredFile } = require('../middleware/upload');
 const { STATES } = require('../data/indiaLocations');
+const { regex } = require('../utils/regex');
 
 function isHttpUrl(value) {
   try {
@@ -55,21 +54,25 @@ const updateProfile = asyncHandler(async (req, res) => {
     return res.status(422).json({ success: false, message: 'Please select a valid Indian state or union territory.' });
   }
 
+  const oldLogo = profile.logo;
   if (req.file) {
-    if (profile.logo && profile.logo.startsWith('/uploads/logos/')) {
-      const oldPath = path.join(__dirname, '..', profile.logo.replace(/^\//, ''));
-      if (fs.existsSync(oldPath)) {
-        try {
-          fs.unlinkSync(oldPath);
-        } catch (err) {
-          // ignore
-        }
-      }
-    }
     profile.logo = `/uploads/logos/${req.file.filename}`;
   }
 
-  await profile.save();
+  try {
+    await profile.save();
+  } catch (err) {
+    cleanupFile(req.file);
+    throw err;
+  }
+
+  // Jobs copy the company logo when they are posted, so only remove the old
+  // file when nothing else still points at it.
+  if (req.file && oldLogo && oldLogo !== profile.logo) {
+    const logoInUse = await Job.exists({ companyLogo: oldLogo });
+    if (!logoInUse) cleanupStoredFile(oldLogo);
+  }
+
   return res.json({ success: true, message: 'Company profile updated successfully.', profile });
 });
 
@@ -107,8 +110,7 @@ const getJobs = asyncHandler(async (req, res) => {
     query.status = req.query.status;
   }
   if (req.query.q) {
-    const escaped = String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    query.$or = [{ title: new RegExp(escaped, 'i') }, { category: new RegExp(escaped, 'i') }];
+    query.$or = [{ title: regex(req.query.q) }, { category: regex(req.query.q) }];
   }
 
   const [jobs, total] = await Promise.all([

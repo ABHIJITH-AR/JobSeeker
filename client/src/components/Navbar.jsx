@@ -41,9 +41,29 @@ export default function Navbar() {
     const handleClick = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
     };
+    const handleKey = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        setMobileOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, []);
+
+  // Prevent the page behind the mobile drawer from scrolling while it is open.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -154,7 +174,7 @@ export default function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-white/10 bg-navy xl:hidden">
+        <div className="animate-fade-up border-t border-white/10 bg-navy xl:hidden">
           <div className="container-page space-y-1 py-4">
             {navLinks.map((link) => (
               <NavLink

@@ -2,7 +2,7 @@ const express = require('express');
 const { body } = require('express-validator');
 const validate = require('../middleware/validate');
 const { protect, optionalAuth, authorize } = require('../middleware/auth');
-const { uploadJobFiles } = require('../middleware/upload');
+const { uploadJobFiles, checkFileSizes } = require('../middleware/upload');
 const {
   listJobs,
   searchJobs,
@@ -29,6 +29,7 @@ router.post(
   protect,
   authorize('employer', 'admin'),
   uploadJobFiles,
+  checkFileSizes,
   [
     body('title').trim().notEmpty().withMessage('Job title is required.'),
     body('category').trim().notEmpty().withMessage('Category is required.'),
@@ -40,7 +41,7 @@ router.post(
 );
 
 router.get('/:id', optionalAuth, getJobById);
-router.put('/:id', protect, authorize('employer', 'admin'), uploadJobFiles, updateJob);
+router.put('/:id', protect, authorize('employer', 'admin'), uploadJobFiles, checkFileSizes, updateJob);
 router.delete('/:id', protect, authorize('employer', 'admin'), deleteJob);
 router.patch('/:id/status', protect, authorize('employer', 'admin'), toggleJobStatus);
 

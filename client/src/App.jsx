@@ -1,42 +1,47 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from './components/ProtectedRoute';
+import { PageLoader } from './components/LoadingSpinner';
 import PublicLayout from './layouts/PublicLayout';
 import DashboardLayout from './layouts/DashboardLayout';
 import Home from './pages/Home';
-import FindJobs from './pages/FindJobs';
-import PrivateJobs from './pages/PrivateJobs';
-import GovernmentJobs from './pages/GovernmentJobs';
-import JobDetails from './pages/JobDetails';
-import Companies from './pages/Companies';
-import CompanyDetails from './pages/CompanyDetails';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import EmployerLogin from './pages/EmployerLogin';
-import AdminLogin from './pages/AdminLogin';
-import NotFound from './pages/NotFound';
-import DashboardHome from './pages/dashboard/DashboardHome';
-import Profile from './pages/dashboard/Profile';
-import Resume from './pages/dashboard/Resume';
-import Applications from './pages/dashboard/Applications';
-import SavedJobs from './pages/dashboard/SavedJobs';
-import NotificationsPage from './pages/shared/NotificationsPage';
-import SettingsPage from './pages/shared/SettingsPage';
-import EmployerDashboard from './pages/employer/EmployerDashboard';
-import CompanyProfile from './pages/employer/CompanyProfile';
-import PostJob from './pages/employer/PostJob';
-import ManageEmployerJobs from './pages/employer/ManageJobs';
-import Applicants from './pages/employer/Applicants';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import ManageUsers from './pages/admin/ManageUsers';
-import ManageEmployers from './pages/admin/ManageEmployers';
-import ManageAdminJobs from './pages/admin/ManageJobs';
-import PendingApprovals from './pages/admin/PendingApprovals';
-import GovernmentVerification from './pages/admin/GovernmentVerification';
-import AdminApplications from './pages/admin/AdminApplications';
-import Messages from './pages/admin/Messages';
+
+// The landing page ships with the initial bundle; every other page is loaded
+// on demand so the first paint stays fast on slow mobile connections.
+const FindJobs = lazy(() => import('./pages/FindJobs'));
+const PrivateJobs = lazy(() => import('./pages/PrivateJobs'));
+const GovernmentJobs = lazy(() => import('./pages/GovernmentJobs'));
+const JobDetails = lazy(() => import('./pages/JobDetails'));
+const Companies = lazy(() => import('./pages/Companies'));
+const CompanyDetails = lazy(() => import('./pages/CompanyDetails'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const EmployerLogin = lazy(() => import('./pages/EmployerLogin'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const DashboardHome = lazy(() => import('./pages/dashboard/DashboardHome'));
+const Profile = lazy(() => import('./pages/dashboard/Profile'));
+const Resume = lazy(() => import('./pages/dashboard/Resume'));
+const Applications = lazy(() => import('./pages/dashboard/Applications'));
+const SavedJobs = lazy(() => import('./pages/dashboard/SavedJobs'));
+const NotificationsPage = lazy(() => import('./pages/shared/NotificationsPage'));
+const SettingsPage = lazy(() => import('./pages/shared/SettingsPage'));
+const EmployerDashboard = lazy(() => import('./pages/employer/EmployerDashboard'));
+const CompanyProfile = lazy(() => import('./pages/employer/CompanyProfile'));
+const PostJob = lazy(() => import('./pages/employer/PostJob'));
+const ManageEmployerJobs = lazy(() => import('./pages/employer/ManageJobs'));
+const Applicants = lazy(() => import('./pages/employer/Applicants'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const ManageUsers = lazy(() => import('./pages/admin/ManageUsers'));
+const ManageEmployers = lazy(() => import('./pages/admin/ManageEmployers'));
+const ManageAdminJobs = lazy(() => import('./pages/admin/ManageJobs'));
+const PendingApprovals = lazy(() => import('./pages/admin/PendingApprovals'));
+const GovernmentVerification = lazy(() => import('./pages/admin/GovernmentVerification'));
+const AdminApplications = lazy(() => import('./pages/admin/AdminApplications'));
+const Messages = lazy(() => import('./pages/admin/Messages'));
 
 export default function App() {
   return (
@@ -60,8 +65,22 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
 
-        <Route path="/employer/login" element={<EmployerLogin />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route
+          path="/employer/login"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <EmployerLogin />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/login"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <AdminLogin />
+            </Suspense>
+          }
+        />
 
         <Route element={<ProtectedRoute roles={['jobseeker']} />}>
           <Route path="/dashboard" element={<DashboardLayout role="jobseeker" />}>

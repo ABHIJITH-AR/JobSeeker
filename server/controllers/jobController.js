@@ -4,7 +4,7 @@ const Application = require('../models/Application');
 const SavedJob = require('../models/SavedJob');
 const User = require('../models/User');
 const asyncHandler = require('../middleware/asyncHandler');
-const { cleanupFile } = require('../middleware/upload');
+const { cleanupRequestFiles, cleanupStoredFile } = require('../middleware/upload');
 const { STATES } = require('../data/indiaLocations');
 const {
   PRIVATE_CATEGORIES,
@@ -16,9 +16,7 @@ const {
 } = require('../utils/constants');
 const { createNotification, createManyNotifications } = require('./notificationController');
 const { getAdminEmployerIds, withAdminPostingFlag } = require('../utils/jobPosting');
-
-const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const regex = (value) => new RegExp(escapeRegex(value), 'i');
+const { regex } = require('../utils/regex');
 
 function parseArray(value) {
   if (value === undefined || value === null) return undefined;
@@ -232,7 +230,11 @@ const getJobById = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Job not found or no longer available.' });
   }
 
-  Job.updateOne({ _id: job._id }, { $inc: { views: 1 } }).catch(() => {});
+  // Count a view only for public visitors. Owners and admins browsing their
+  // own listings should not inflate the number job seekers see.
+  if (publiclyVisible && !isOwner && !isAdmin) {
+    Job.updateOne({ _id: job._id }, { $inc: { views: 1 } }).catch(() => {});
+  }
 
   const data = job.publicJSON();
   const adminIds = await getAdminEmployerIds();
@@ -260,12 +262,14 @@ const getJobById = asyncHandler(async (req, res) => {
 });
 
 async function applyUploadedJobFiles(job, files) {
-  if (files && files.logo && files.logo[0]) {
-    job.companyLogo = `/uploads/logos/${files.logo[0].filename}`;
+  const logo = files && files.logo && files.logo[0];
+  if (logo) {
+    job.companyLogo = `/uploads/logos/${logo.filename}`;
   }
-  if (files && files.notificationPdf && files.notificationPdf[0]) {
+  const pdf = files && files.notificationPdf && files.notificationPdf[0];
+  if (pdf) {
     job.government = job.government || {};
-    job.government.notificationPdf = `/uploads/notifications/${files.notificationPdf[0].filename}`;
+    job.government.notificationPdf = `/uploads/notifications/${pdf.filename}`;
   }
 }
 
@@ -299,8 +303,7 @@ const createJob = asyncHandler(async (req, res) => {
   } = req.body;
 
   if (!title || !category || !description || !applicationDeadline) {
-    cleanupFile(req.files && req.files.logo && req.files.logo[0]);
-    cleanupFile(req.files && req.files.notificationPdf && req.files.notificationPdf[0]);
+    cleanupRequestFiles(req);
     return res.status(422).json({
       success: false,
       message: 'Job title, category, description and application deadline are required.',
@@ -309,13 +312,16 @@ const createJob = asyncHandler(async (req, res) => {
 
   const deadline = new Date(applicationDeadline);
   if (Number.isNaN(deadline.getTime())) {
+    cleanupRequestFiles(req);
     return res.status(422).json({ success: false, message: 'Application deadline is not a valid date.' });
   }
   if (deadline.getTime() <= Date.now()) {
+    cleanupRequestFiles(req);
     return res.status(422).json({ success: false, message: 'Application deadline must be in the future.' });
   }
 
   if (state && !STATES.includes(state)) {
+    cleanupRequestFiles(req);
     return res.status(422).json({ success: false, message: 'Please select a valid Indian state or union territory.' });
   }
 
@@ -323,6 +329,7 @@ const createJob = asyncHandler(async (req, res) => {
   if (!isAdmin) {
     employerProfile = await EmployerProfile.findOne({ user: req.user._id });
     if (!employerProfile) {
+      cleanupRequestFiles(req);
       return res.status(400).json({ success: false, message: 'Please complete your company profile before posting a job.' });
     }
   }
@@ -371,11 +378,11 @@ const createJob = asyncHandler(async (req, res) => {
     const officialWebsite = g.officialWebsite || req.body.officialWebsite || '';
 
     if (!organization) {
-      cleanupFile(req.files && req.files.notificationPdf && req.files.notificationPdf[0]);
+      cleanupRequestFiles(req);
       return res.status(422).json({ success: false, message: 'Recruiting organization is required for government jobs.' });
     }
     if (!officialWebsite || !isHttpUrl(officialWebsite)) {
-      cleanupFile(req.files && req.files.notificationPdf && req.files.notificationPdf[0]);
+      cleanupRequestFiles(req);
       return res.status(422).json({
         success: false,
         message: 'A valid official application website URL (https://...) is required for government jobs.',
@@ -403,7 +410,12 @@ const createJob = asyncHandler(async (req, res) => {
   }
 
   await applyUploadedJobFiles(job, req.files);
-  await job.save();
+  try {
+    await job.save();
+  } catch (err) {
+    cleanupRequestFiles(req);
+    throw err;
+  }
 
   if (!isAdmin) {
     await createNotification({
@@ -437,14 +449,14 @@ const createJob = asyncHandler(async (req, res) => {
 const updateJob = asyncHandler(async (req, res) => {
   const job = await Job.findById(req.params.id);
   if (!job) {
-    cleanupFile(req.files && req.files.logo && req.files.logo[0]);
-    cleanupFile(req.files && req.files.notificationPdf && req.files.notificationPdf[0]);
+    cleanupRequestFiles(req);
     return res.status(404).json({ success: false, message: 'Job not found.' });
   }
 
   const isAdmin = req.user.role === 'admin';
   const isOwner = job.employer.toString() === req.user._id.toString();
   if (!isAdmin && !isOwner) {
+    cleanupRequestFiles(req);
     return res.status(403).json({ success: false, message: 'You can only edit your own jobs.' });
   }
 
@@ -474,7 +486,16 @@ const updateJob = asyncHandler(async (req, res) => {
   if (req.body.applicationDeadline !== undefined) {
     const deadline = new Date(req.body.applicationDeadline);
     if (Number.isNaN(deadline.getTime())) {
+      cleanupRequestFiles(req);
       return res.status(422).json({ success: false, message: 'Application deadline is not a valid date.' });
+    }
+    // Only reject a *new* past deadline. Admins may still edit other fields on
+    // a job whose deadline has already passed without changing the date.
+    const unchanged =
+      job.applicationDeadline && new Date(job.applicationDeadline).getTime() === deadline.getTime();
+    if (!unchanged && deadline.getTime() <= Date.now()) {
+      cleanupRequestFiles(req);
+      return res.status(422).json({ success: false, message: 'Application deadline must be in the future.' });
     }
     job.applicationDeadline = deadline;
   }
@@ -482,6 +503,7 @@ const updateJob = asyncHandler(async (req, res) => {
   if (isAdmin && req.body.postedDate !== undefined) {
     const postedDate = new Date(req.body.postedDate);
     if (Number.isNaN(postedDate.getTime())) {
+      cleanupRequestFiles(req);
       return res.status(422).json({ success: false, message: 'Start date is not a valid date.' });
     }
     job.postedDate = postedDate;
@@ -492,6 +514,7 @@ const updateJob = asyncHandler(async (req, res) => {
     if (req.body[key] !== undefined) loc[key] = req.body[key];
   });
   if (loc.state && !STATES.includes(loc.state)) {
+    cleanupRequestFiles(req);
     return res.status(422).json({ success: false, message: 'Please select a valid Indian state or union territory.' });
   }
   job.location = loc;
@@ -510,6 +533,7 @@ const updateJob = asyncHandler(async (req, res) => {
     if (g.officialWebsite !== undefined || req.body.officialWebsite !== undefined) {
       const website = g.officialWebsite || req.body.officialWebsite;
       if (website && !isHttpUrl(website)) {
+        cleanupRequestFiles(req);
         return res.status(422).json({ success: false, message: 'Official website must be a valid http(s) URL.' });
       }
       gov.officialWebsite = website || '';
@@ -528,8 +552,28 @@ const updateJob = asyncHandler(async (req, res) => {
     job.rejectionReason = '';
   }
 
+  const sharedLogoPaths = [];
+  const oldLogo = job.companyLogo;
+  const oldNotificationPdf = job.government && job.government.notificationPdf;
+  const newLogo = Boolean(req.files && req.files.logo && req.files.logo[0]);
+  const newNotificationPdf = Boolean(req.files && req.files.notificationPdf && req.files.notificationPdf[0]);
+  if (newLogo) {
+    const employerProfile = await EmployerProfile.findOne({ user: job.employer }).select('logo');
+    if (employerProfile && employerProfile.logo) sharedLogoPaths.push(employerProfile.logo);
+  }
+
   await applyUploadedJobFiles(job, req.files);
-  await job.save();
+  try {
+    await job.save();
+  } catch (err) {
+    cleanupRequestFiles(req);
+    throw err;
+  }
+
+  // Only remove the old files once the new ones are safely saved. A logo may be
+  // shared with the employer's company profile, so never delete that copy.
+  if (newLogo && !sharedLogoPaths.includes(oldLogo)) cleanupStoredFile(oldLogo);
+  if (newNotificationPdf) cleanupStoredFile(oldNotificationPdf);
 
   return res.json({
     success: true,
@@ -548,11 +592,28 @@ const deleteJob = asyncHandler(async (req, res) => {
     return res.status(403).json({ success: false, message: 'You can only delete your own jobs.' });
   }
 
+  const filePaths = [job.companyLogo, job.government && job.government.notificationPdf].filter(
+    (value) => value && value.startsWith('/uploads/')
+  );
+
   await Promise.all([
     Application.deleteMany({ job: job._id }),
     SavedJob.deleteMany({ job: job._id }),
   ]);
   await job.deleteOne();
+
+  // Remove uploads that no other job or company profile still references.
+  for (const publicPath of filePaths) {
+    const anotherJob = await Job.exists({
+      $or: [{ companyLogo: publicPath }, { 'government.notificationPdf': publicPath }],
+    });
+    if (anotherJob) continue;
+    if (publicPath.startsWith('/uploads/logos/')) {
+      const employerUsingLogo = await EmployerProfile.exists({ logo: publicPath });
+      if (employerUsingLogo) continue;
+    }
+    cleanupStoredFile(publicPath);
+  }
 
   return res.json({ success: true, message: 'Job deleted successfully.' });
 });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BadgeCheck,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import Logo from '../components/Logo';
 import NotificationBell from '../components/NotificationBell';
+import { PageSectionLoader } from '../components/LoadingSpinner';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { initials, roleLabel } from '../utils/format';
@@ -92,6 +93,12 @@ export default function DashboardLayout({ role = 'jobseeker' }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-navy focus:shadow-cardHover"
+      >
+        Skip to content
+      </a>
       {open && (
         <div
           className="fixed inset-0 z-40 bg-navy/50 backdrop-blur-sm lg:hidden"
@@ -196,8 +203,10 @@ export default function DashboardLayout({ role = 'jobseeker' }) {
           </div>
         </header>
 
-        <main className="px-4 py-6 sm:px-6 lg:px-8">
-          <Outlet />
+        <main id="main-content" tabIndex={-1} className="px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
+          <Suspense fallback={<PageSectionLoader />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

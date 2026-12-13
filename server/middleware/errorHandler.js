@@ -5,7 +5,8 @@ function notFound(req, res, next) {
 
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  let statusCode = res.statusCode && res.statusCode !== 200 ? res.statusCode : 500;
+  let statusCode =
+    res.statusCode && res.statusCode !== 200 ? res.statusCode : err.statusCode || err.status || 500;
   let message = err.message || 'Server error';
 
   if (err.name === 'MulterError') {

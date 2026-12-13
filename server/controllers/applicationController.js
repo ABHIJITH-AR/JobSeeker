@@ -7,9 +7,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { APPLICATION_STATUSES } = require('../utils/constants');
 const { createNotification } = require('./notificationController');
 const { safeResumePath } = require('./userController');
-
-const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const regex = (value) => new RegExp(escapeRegex(value), 'i');
+const { regex } = require('../utils/regex');
 
 async function attachProfiles(applications) {
   const ids = [...new Set(applications.map((a) => (a.jobSeeker && a.jobSeeker._id ? a.jobSeeker._id.toString() : a.jobSeeker && a.jobSeeker.toString())))];
