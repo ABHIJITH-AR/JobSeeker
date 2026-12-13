@@ -181,10 +181,10 @@ VITE_API_URL=https://your-api.example.com/api
 VITE_SERVER_URL=https://your-api.example.com
 ```
 
-The dev server proxies `/api` and `/uploads` to `VITE_PROXY_TARGET` (default `http://localhost:5000`). To preview the site with live data without running MongoDB locally, set:
+The dev server proxies `/api` and `/uploads` to `VITE_PROXY_TARGET`, which defaults to `http://localhost:5000`:
 
 ```env
-VITE_PROXY_TARGET=https://jobseeker-jj23.onrender.com
+VITE_PROXY_TARGET=http://localhost:5000
 ```
 
 ### 4. Seed the database
@@ -330,8 +330,8 @@ Registration only allows `jobseeker` and `employer`. Admin accounts are created 
 **No jobs appear / "Could not load jobs"**
 
 - The frontend needs the API. Run `npm run dev` from the project root so both server and client start.
-- If you only run the client, point the Vite proxy at a running API in `client/.env`:
-  `VITE_PROXY_TARGET=https://jobseeker-jj23.onrender.com`.
+- If you only run the client, point the Vite proxy at your running API in `client/.env`:
+  `VITE_PROXY_TARGET=http://localhost:5000`.
 - Check `http://localhost:5000/api/health`; if it fails, the backend or database is not up.
 
 **Server exits immediately**
