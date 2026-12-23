@@ -75,6 +75,10 @@ app.use('/uploads/notifications', express.static(path.join(__dirname, 'uploads',
 
 app.use('/api', apiLimiter);
 
+app.get('/', (req, res) => {
+  res.json({ success: true, service: 'JobSeeker API', health: '/api/health' });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ success: true, status: 'ok', service: 'JobSeeker API', time: new Date().toISOString() });
 });
