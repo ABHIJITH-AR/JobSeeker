@@ -84,7 +84,7 @@ export default function SavedJobs() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {jobs.map((job) => (
-            <div key={job._id} className="flex flex-col">
+            <div key={job._id} className="flex min-w-0 flex-col">
               <JobCard job={job} className="flex-1" />
               <button
                 type="button"
