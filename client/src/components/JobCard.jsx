@@ -16,7 +16,7 @@ export default function JobCard({ job, className = '' }) {
   const recentlyPosted = !expired && postedAgo !== null && postedAgo >= 0 && postedAgo < 3 * 86400000;
 
   return (
-    <article className={`card card-hover flex flex-col p-5 ${className}`}>
+    <article className={`card card-hover flex min-w-0 flex-col p-5 ${className}`}>
       <div className="flex items-start gap-3">
         <Avatar name={company} src={job.companyLogo} size="md" rounded="lg" />
         <div className="min-w-0 flex-1">
