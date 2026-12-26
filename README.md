@@ -163,7 +163,6 @@ ADMIN_PHONE=9999999999
 | `MAX_NOTIFICATION_MB` | No | Government notification PDF limit (default `8`) |
 | `ADMIN_*` | No | Bootstrap admin created by the seed scripts |
 
-> Generate a strong secret with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 
 ### 3. Configure the client environment
 
