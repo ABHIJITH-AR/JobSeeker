@@ -8,6 +8,9 @@
     /* Keep anchor targets clear of the sticky header. */
     scroll-padding-top: 5.5rem;
   }
+    .grid > * {
+    min-width: 0;
+    }
   body {
     @apply bg-white font-sans text-ink antialiased;
   }
