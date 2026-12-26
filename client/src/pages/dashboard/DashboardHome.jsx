@@ -175,7 +175,7 @@ export default function DashboardHome() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <div className="card p-5 sm:p-6">
+        <div className="card min-w-0 p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-ink">Recent applications</h2>
             <Link to="/dashboard/applications" className="text-xs font-semibold text-brand">View all</Link>
@@ -219,7 +219,7 @@ export default function DashboardHome() {
           )}
         </div>
 
-        <div className="card p-5 sm:p-6">
+        <div className="card min-w-0 p-5 sm:p-6">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-ink">Latest opportunities</h2>
             <Link to="/jobs" className="text-xs font-semibold text-brand">View all</Link>
