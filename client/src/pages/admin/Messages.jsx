@@ -188,7 +188,7 @@ export default function Messages() {
                       {!message.isRead && <span className="badge-blue">New</span>}
                     </div>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex min-w-0 items-center gap-1 break-all">
                         <Mail className="h-3.5 w-3.5 text-brand" />
                         {message.email}
                       </span>
